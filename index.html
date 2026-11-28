@@ -123,8 +123,9 @@ button{cursor:pointer}
   height:100%;
   object-fit:fill;
   display:none;
+  z-index:1;
 }
-#placeholder{text-align:center;padding:25px;color:#aaa;max-width:300px;z-index:1}
+#placeholder{text-align:center;padding:25px;color:#aaa;max-width:300px;z-index:2}
 #placeholder .symbol{font-size:52px;margin-bottom:14px}
 #placeholder .title{letter-spacing:3px;font-size:11px;color:var(--cream)}
 #placeholder p{font-size:11px;line-height:1.7;margin:8px 0 0}
@@ -506,7 +507,7 @@ button{cursor:pointer}
 .modal{
   position:fixed;
   inset:0;
-  z-index:50;
+  z-index:110;
   background:#101110f5;
   display:none;
   flex-direction:column;
@@ -1060,6 +1061,7 @@ const state = {
   db: null,
   selectedPhoto: null,
   galleryUrls: [],
+  modalUrl: null,
   cameraCaps: {},
   torchOn: false,
   gridOn: true,
@@ -1100,12 +1102,16 @@ function openFilmDatabase(){
 }
 function storePhoto(record){
   return new Promise((resolve, reject) => {
+    if (!state.db) {
+      reject(new Error('Photo storage is not open'));
+      return;
+    }
     const tx = state.db.transaction('photos', 'readwrite');
     const req = tx.objectStore('photos').add(record);
     let newId = null;
     req.onsuccess = () => { newId = req.result; };
     tx.oncomplete = () => resolve(newId);
-    tx.onerror = () => reject(tx.error);
+    req.onerror = () => reject(req.error);
     tx.onabort = () => reject(tx.error || new Error('Photo save was interrupted'));
   });
 }
@@ -1135,6 +1141,12 @@ function revokeGalleryUrls(){
   state.galleryUrls.forEach(url => URL.revokeObjectURL(url));
   state.galleryUrls = [];
 }
+function revokeModalUrl(){
+  if (state.modalUrl) {
+    URL.revokeObjectURL(state.modalUrl);
+    state.modalUrl = null;
+  }
+}
 async function renderGallery(){
   if (!state.db) return;
   revokeGalleryUrls();
@@ -1146,13 +1158,14 @@ async function renderGallery(){
     return;
   }
   photos.forEach(photo => {
+    if (!photo.filmBlob) return;
     const item = document.createElement('div');
     item.className = 'photoitem';
     const image = document.createElement('img');
     const url = URL.createObjectURL(photo.filmBlob);
     state.galleryUrls.push(url);
     image.src = url;
-    image.alt = photo.filmName;
+    image.alt = photo.filmName || 'Film photograph';
     image.loading = 'lazy';
     image.addEventListener('click', () => openPhoto(photo.id));
     const date = document.createElement('div');
@@ -1164,12 +1177,16 @@ async function renderGallery(){
 }
 async function openPhoto(id){
   const photo = await getPhoto(id);
-  if (!photo) return;
+  if (!photo || !photo.filmBlob) {
+    message.textContent = 'Could not load photo preview.';
+    return;
+  }
+  revokeModalUrl();
   state.selectedPhoto = id;
   const url = URL.createObjectURL(photo.filmBlob);
-  state.galleryUrls.push(url);
+  state.modalUrl = url;
   $('modalImage').src = url;
-  $('modalTitle').textContent = photo.filmName;
+  $('modalTitle').textContent = photo.filmName || 'FILM PHOTOGRAPH';
   $('photoModal').classList.add('open');
   $('photoModal').setAttribute('aria-hidden', 'false');
 }
@@ -1177,6 +1194,7 @@ function closePhoto(){
   $('photoModal').classList.remove('open');
   $('photoModal').setAttribute('aria-hidden', 'true');
   $('modalImage').removeAttribute('src');
+  revokeModalUrl();
   state.selectedPhoto = null;
 }
 async function savePhotoVersion(id, version){
@@ -1190,6 +1208,10 @@ async function savePhotoVersion(id, version){
   );
 }
 async function shareOrDownload(blob, name, label){
+  if (!blob) {
+    message.textContent = 'Image data is unavailable for this photo.';
+    return;
+  }
   const file = new File([blob], name, {type: 'image/jpeg'});
   try{
     if (navigator.canShare && navigator.canShare({files: [file]})) {
@@ -1453,16 +1475,16 @@ function updatePreview(){
   persistCameraPrefs();
 }
 function renderLivePreview(){
-  if (!state.stream || video.readyState < 2 || !video.videoWidth) return;
+  if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
   const [rw, rh] = state.aspect.split('/').map(Number);
-  const ratio = rw / rh;
+  const ratio = (rw && rh) ? (rw / rh) : 0.75;
   const vw = video.videoWidth, vh = video.videoHeight;
   const source = vw / vh;
   let sx = 0, sy = 0, sw = vw, sh = vh;
   if (source > ratio) { sw = vh * ratio; sx = (vw - sw) / 2; }
   else { sh = vw / ratio; sy = (vh - sh) / 2; }
   const maxPreviewHeight = 720;
-  const scale = Math.min(1, maxPreviewHeight / sh);
+  const scale = Math.min(1, maxPreviewHeight / Math.max(1, sh));
   const w = Math.max(1, Math.round(sw * scale));
   const h = Math.max(1, Math.round(sh * scale));
   if (previewCanvas.width !== w || previewCanvas.height !== h) {
@@ -1744,6 +1766,16 @@ async function startCamera(){
     state.stream = stream;
     video.srcObject = state.stream;
     await video.play();
+    if (!video.videoWidth || !video.videoHeight) {
+      await new Promise(resolve => {
+        const onMeta = () => {
+          video.removeEventListener('loadedmetadata', onMeta);
+          resolve();
+        };
+        video.addEventListener('loadedmetadata', onMeta);
+        setTimeout(resolve, 1000);
+      });
+    }
     state.torchOn = false;
     setControlSupport();
     try {
@@ -1769,7 +1801,7 @@ async function startCamera(){
   } catch (e) {
     console.error(e);
     $('status').textContent = 'CAMERA OFF';
-    message.textContent = 'Camera unavailable. Check camera permission or tap IMPORT PHOTO.';
+    message.textContent = 'Camera unavailable: ' + (e?.message || 'Check camera permission or tap IMPORT PHOTO.');
   }
 }
 
@@ -1780,7 +1812,16 @@ $('flip').addEventListener('click', async () => {
 });
 
 async function canvasBlob(targetCanvas, quality=state.jpegQuality){
-  return new Promise(resolve => targetCanvas.toBlob(resolve, 'image/jpeg', quality));
+  return new Promise((resolve, reject) => {
+    try {
+      targetCanvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas export returned empty image data.'));
+      }, 'image/jpeg', quality);
+    } catch (err) {
+      reject(err);
+    }
+  });
 }
 async function processCanvasInTiles(targetCanvas, settings, seed=7){
   const targetCtx = targetCanvas.getContext('2d', {willReadFrequently: true});
@@ -1840,7 +1881,8 @@ async function takePhoto(){
     playShutterClick();
     const width = video.videoWidth, height = video.videoHeight;
     const [rw, rh] = state.aspect.split('/').map(Number);
-    const ratio = rw / rh, sourceRatio = width / height;
+    const ratio = (rw && rh) ? (rw / rh) : 0.75;
+    const sourceRatio = width / height;
     let sx = 0, sy = 0, sw = width, sh = height;
     if (sourceRatio > ratio) { sw = height * ratio; sx = (width - sw) / 2; }
     else { sh = width / ratio; sy = (height - sh) / 2; }
@@ -1860,14 +1902,12 @@ async function takePhoto(){
     processFlatOriginalPixels(flatFrame);
     ctx.putImageData(flatFrame, 0, 0);
     const originalBlob = await canvasBlob(canvas, 0.97);
-    if (!originalBlob) throw new Error('Could not create the flat original JPEG. Please try again.');
 
     message.textContent = 'Applying your film look…';
     ctx.putImageData(cleanFrame, 0, 0);
     await processCanvasInTiles(canvas, currentSettings(), 7);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
-    if (!filmBlob) throw new Error('Could not create the film JPEG. Please try again.');
 
     state.photoNumber++;
     const n = String(state.photoNumber).padStart(3, '0');
@@ -1894,7 +1934,7 @@ async function takePhoto(){
     $('resolutionSetting').textContent = `${megapixels} MP · ${framedCanvas.width} × ${framedCanvas.height}`;
   } catch (e) {
     console.error('Direct shutter capture failed:', e);
-    message.textContent = e?.message || 'Capture failed. Please restart the camera and try again.';
+    message.textContent = 'Capture failed: ' + (e?.message || 'Please restart the camera and try again.');
   } finally {
     state.shutterBusy = false;
     shutter.disabled = false;
@@ -2246,9 +2286,10 @@ $('photoImportFile').addEventListener('change', async e => {
   e.target.value = '';
   if (!file || state.shutterBusy) return;
   state.shutterBusy = true;
+  let url = null;
   try {
     const img = new Image();
-    const url = URL.createObjectURL(file);
+    url = URL.createObjectURL(file);
     await new Promise((resolve, reject) => {
       img.onload = resolve;
       img.onerror = () => reject(new Error('Could not load selected photo.'));
@@ -2257,27 +2298,25 @@ $('photoImportFile').addEventListener('change', async e => {
     const width = img.naturalWidth || img.width;
     const height = img.naturalHeight || img.height;
     const [rw, rh] = state.aspect.split('/').map(Number);
-    const ratio = rw / rh, sourceRatio = width / height;
+    const ratio = (rw && rh) ? (rw / rh) : 0.75;
+    const sourceRatio = width / height;
     let sx = 0, sy = 0, sw = width, sh = height;
     if (sourceRatio > ratio) { sw = height * ratio; sx = (width - sw) / 2; }
     else { sh = width / ratio; sy = (height - sh) / 2; }
     canvas.width = Math.max(1, Math.round(sw));
     canvas.height = Math.max(1, Math.round(sh));
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-    URL.revokeObjectURL(url);
 
     const cleanFrame = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const flatFrame = new ImageData(new Uint8ClampedArray(cleanFrame.data), cleanFrame.width, cleanFrame.height);
     processFlatOriginalPixels(flatFrame);
     ctx.putImageData(flatFrame, 0, 0);
     const originalBlob = await canvasBlob(canvas, 0.97);
-    if (!originalBlob) throw new Error('Could not create original JPEG.');
 
     ctx.putImageData(cleanFrame, 0, 0);
     await processCanvasInTiles(canvas, currentSettings(), 7);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
-    if (!filmBlob) throw new Error('Could not create film JPEG.');
 
     state.photoNumber++;
     const n = String(state.photoNumber).padStart(3, '0');
@@ -2301,6 +2340,7 @@ $('photoImportFile').addEventListener('change', async e => {
     console.error(err);
     message.textContent = err?.message || 'Could not process imported photo.';
   } finally {
+    if (url) URL.revokeObjectURL(url);
     state.shutterBusy = false;
   }
 });
@@ -2319,8 +2359,18 @@ if ($('returnCamera')?.checked) {
 window.addEventListener('pagehide', () => {
   if (state.previewTimer) clearInterval(state.previewTimer);
   revokeGalleryUrls();
+  revokeModalUrl();
   if (state.stream) state.stream.getTracks().forEach(track => track.stop());
 });
 </script>
 </body>
 </html>
+```[cite: 8]
+
+If it still fails on a specific action—such as starting the camera, tapping the shutter, or opening a photo in the gallery—share what appears in the status/message bar or browser console so I can narrow it down further.
+
+<ElicitationsGroup message="If a specific part still isn't working, let me know which one:">
+  <Elicitation label="Camera won't start" query="Starting the camera still shows an error or stays off in the updated file."/>
+  <Elicitation label="Shutter fails to save" query="Tapping the shutter still fails to capture or save to the gallery."/>
+  <Elicitation label="Gallery preview broken" query="Tapping a saved photo in the gallery still does not preview properly."/>
+</ElicitationsGroup>
