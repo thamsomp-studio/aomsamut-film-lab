@@ -88,7 +88,7 @@ button{cursor:pointer}
   font-size:7px;
   letter-spacing:1px;
   color:#aaa;
-  max-width:72px;
+  max-width:86px;
   text-align:right;
   line-height:1.3;
 }
@@ -126,7 +126,7 @@ button{cursor:pointer}
   display:none;
   z-index:1;
 }
-#placeholder{text-align:center;padding:25px;color:#aaa;max-width:300px;z-index:2}
+#placeholder{text-align:center;padding:25px;color:#aaa;max-width:320px;z-index:2}
 #placeholder .symbol{font-size:52px;margin-bottom:14px}
 #placeholder .title{letter-spacing:3px;font-size:11px;color:var(--cream)}
 #placeholder p{font-size:11px;line-height:1.7;margin:8px 0 0}
@@ -174,6 +174,18 @@ button{cursor:pointer}
   z-index:2;
   mix-blend-mode:soft-light;
 }
+#histogramCanvas{
+  position:absolute;
+  left:10px;
+  top:38px;
+  border-radius:8px;
+  background:#00000088;
+  border:1px solid #ffffff24;
+  z-index:4;
+  display:none;
+  pointer-events:none;
+}
+#histogramCanvas.active{display:block}
 .split-line{
   position:absolute;
   top:0;
@@ -226,34 +238,19 @@ button{cursor:pointer}
   transition:opacity .15s ease;
 }
 .split-line.active:hover .split-readout,.split-line.dragging .split-readout,.split-line:focus-visible .split-readout{opacity:1}
-
-#histogramCanvas{
-  position:absolute;
-  left:10px;
-  top:38px;
-  display:none;
-  pointer-events:none;
-  z-index:4;
-  background:#0b0b0cb8;
-  border:1px solid #ffffff24;
-  border-radius:6px;
-  backdrop-filter:blur(6px);
-}
-#histogramCanvas.active{display:block}
-
 .viewlabel,.viewbottom{
   position:absolute;
   left:12px;
   right:12px;
   z-index:3;
-  color:#f2f2f0e6;
+  color:#f2f2f0;
   font-size:8px;
   letter-spacing:1.8px;
   text-shadow:0 1px 5px #000;
   pointer-events:none;
 }
-.viewlabel{top:12px;display:flex;justify-content:space-between;gap:8px}
-.viewbottom{bottom:10px;display:flex;justify-content:space-between;gap:8px;letter-spacing:1.5px}
+.viewlabel{top:14px;display:flex;justify-content:space-between;gap:8px}
+.viewbottom{bottom:12px;display:flex;justify-content:space-between;gap:8px;letter-spacing:1.5px}
 
 .finder-tools{
   position:absolute;
@@ -653,7 +650,6 @@ button{cursor:pointer}
   display:none;
   cursor:ew-resize;
   touch-action:none;
-  pointer-events:auto;
   z-index:3;
 }
 .modal-stage.comparing .modal-split-line{display:block}
@@ -989,9 +985,10 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <div id="placeholder">
         <div class="symbol">◎</div>
         <div class="title">YOUR FILM JOURNEY</div>
-        <p>Start the camera or import a photo<br>to apply film recipes and save.</p>
+        <p>Start the camera, use a lab test scene, or import a photo to apply film recipes and save.</p>
         <div class="placeholder-btns">
           <button type="button" class="btn-accent" id="placeholderStartBtn">START CAMERA</button>
+          <button type="button" class="btn-ghost" id="placeholderDemoBtn">LAB TEST SCENE</button>
           <button type="button" class="btn-ghost" id="placeholderImportBtn">IMPORT PHOTO</button>
         </div>
       </div>
@@ -1083,7 +1080,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <button class="recipe" type="button" data-recipe="ektar">EKTAR 100<small>KODAK</small></button>
   </div>
 
-  <div id="message">Start the camera or import a photo to begin.</div>
+  <div id="message">Start the camera, open Lab Test Scene, or import a photo to begin.</div>
 
   <div class="gallery" id="gallery">
     <div class="gallery-heading">
@@ -1197,7 +1194,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <label>Direct capture resolution</label>
       <output id="resolutionSetting">Available after camera starts</output>
     </div>
-    <p class="capability-note">Uses high-resolution still capture when available on your device, then applies your film look and optional border/date stamp.</p>
+    <p class="capability-note">Uses high-resolution still capture when available on your device, or your active Lab Test Scene / imported image, then applies your film look and optional border/date stamp.</p>
   </div>
 
   <div class="panel">
@@ -1308,6 +1305,8 @@ const defaults = {exposure:0, warmth:0, saturation:100, grain:0, contrast:100, t
 const state = {
   stream: null,
   imageCapture: null,
+  demoCanvas: null,
+  demoActive: false,
   facing: 'environment',
   recipe: 'gold',
   customRecipe: null,
@@ -1366,6 +1365,86 @@ let pixelWorkerUrl = null;
 let pixelJobId = 0;
 const pendingWorkerJobs = new Map();
 
+function hasActiveSource(){
+  const liveReady = !!(state.stream && video.readyState >= 2 && video.videoWidth && video.videoHeight);
+  const demoReady = !!(state.demoActive && state.demoCanvas);
+  return liveReady || demoReady;
+}
+
+function buildLabTestSceneCanvas(){
+  const c = document.createElement('canvas');
+  c.width = 1200;
+  c.height = 1600;
+  const g = c.getContext('2d');
+
+  // Golden hour sky to coastal horizon gradient
+  const sky = g.createLinearGradient(0, 0, 0, c.height * 0.62);
+  sky.addColorStop(0, '#2a4d7a');
+  sky.addColorStop(0.52, '#d88b58');
+  sky.addColorStop(1, '#f5c78e');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, c.width, c.height * 0.62);
+
+  // Warm sun disc & soft glow
+  const sunGlow = g.createRadialGradient(c.width * 0.72, c.height * 0.28, 12, c.width * 0.72, c.height * 0.28, 280);
+  sunGlow.addColorStop(0, 'rgba(255,248,225,0.95)');
+  sunGlow.addColorStop(0.35, 'rgba(255,190,115,0.45)');
+  sunGlow.addColorStop(1, 'rgba(255,150,70,0)');
+  g.fillStyle = sunGlow;
+  g.fillRect(0, 0, c.width, c.height * 0.62);
+
+  // Distant hills & foliage
+  g.fillStyle = '#24473d';
+  g.beginPath();
+  g.moveTo(0, c.height * 0.56);
+  g.quadraticCurveTo(c.width * 0.3, c.height * 0.44, c.width * 0.64, c.height * 0.54);
+  g.quadraticCurveTo(c.width * 0.85, c.height * 0.48, c.width, c.height * 0.55);
+  g.lineTo(c.width, c.height * 0.65);
+  g.lineTo(0, c.height * 0.65);
+  g.closePath();
+  g.fill();
+
+  // Foreground ground & tonal calibration chart
+  const ground = g.createLinearGradient(0, c.height * 0.56, 0, c.height);
+  ground.addColorStop(0, '#3a4a38');
+  ground.addColorStop(1, '#151618');
+  g.fillStyle = ground;
+  g.fillRect(0, c.height * 0.56, c.width, c.height * 0.44);
+
+  // Color & tone patches for testing recipes, skin warmth, shadows & highlights
+  const swatches = ['#f4efe6', '#d84b2e', '#e79a3c', '#3d8b68', '#2c6aa0', '#1a1b20'];
+  const swW = (c.width - 160) / swatches.length;
+  swatches.forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect(80 + i * swW, c.height * 0.72, swW - 8, 130);
+  });
+
+  g.fillStyle = 'rgba(242,242,240,0.88)';
+  g.font = '700 26px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  g.fillText('AOMSAMUT LAB TEST SCENE · 1200×1600', 80, c.height * 0.69);
+
+  return c;
+}
+
+function activateLabTestScene(){
+  stopPreviewLoop();
+  if (state.stream) {
+    state.stream.getTracks().forEach(t => t.stop());
+    state.stream = null;
+  }
+  state.imageCapture = null;
+  state.demoCanvas = buildLabTestSceneCanvas();
+  state.demoActive = true;
+  video.style.display = 'none';
+  previewCanvas.style.display = 'block';
+  $('placeholder').style.display = 'none';
+  $('status').textContent = 'LAB SCENE';
+  $('start').innerHTML = 'START<br>CAMERA';
+  message.textContent = 'Lab Test Scene active · Test film recipes, curves & shutter, or start your live camera.';
+  updatePreview();
+  renderLivePreview();
+}
+
 function updateRollReadout(){
   const displayFrame = Math.min(state.rollLength, Math.max(1, state.rollFrame + 1));
   const fStr = String(displayFrame).padStart(2, '0');
@@ -1381,7 +1460,7 @@ function setPushPullStops(stops){
   state.pushPullStops = clamped;
   updateRollReadout();
   persistCameraPrefs();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 function setFilmBatchNote(note){
   state.filmBatchNote = String(note || '').trim().slice(0, 80);
@@ -1404,7 +1483,7 @@ function startNewRoll(){
     localStorage.setItem('aomsamutLightLeakSeed', String(state.lightLeakSeed));
   } catch (e) {}
   updateRollReadout();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 async function advanceRollAfterCapture(){
   playFilmAdvanceSound();
@@ -1593,15 +1672,16 @@ async function processImageDataOffThread(imageData, settings, seed=7, applyLut=t
   }
   const copy = new Uint8ClampedArray(imageData.data);
   const id = ++pixelJobId;
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     pendingWorkerJobs.set(id, {
       resolve: outBuffer => {
         imageData.data.set(new Uint8ClampedArray(outBuffer));
         resolve(imageData);
       },
-      reject: () => {
+      reject: err => {
         processFilmPixels(imageData, settings, seed, applyLut);
         resolve(imageData);
+        void err;
       }
     });
     try {
@@ -1712,7 +1792,7 @@ function setSplitWipe(enabled){
   $('splitLine').classList.toggle('active', state.splitWipeOn);
   $('quickSplit').classList.toggle('active', state.splitWipeOn);
   updateSplitPosition(state.splitPos);
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 function updateSplitPosition(ratio){
   const clamped = Math.max(0.05, Math.min(0.95, Number(ratio) || 0.5));
@@ -1728,7 +1808,7 @@ function setHistogramVisible(enabled){
   $('histBtn').classList.toggle('active', state.histogramOn);
   if (!state.histogramOn) {
     histogramCtx.clearRect(0, 0, histogramCanvas.width, histogramCanvas.height);
-  } else if (state.stream && video.readyState >= 2) {
+  } else if (hasActiveSource()) {
     renderLivePreview();
   }
 }
@@ -2290,7 +2370,7 @@ function syncModalPreview(){
   $('viewOriginalBtn').disabled = !hasOriginal;
   $('viewCompareBtn').classList.toggle('active', state.modalViewMode === 'compare');
   $('viewCompareBtn').disabled = !hasOriginal;
-  $('resetModalSplitBtn').hidden = !useCompare;
+  if ($('resetModalSplitBtn')) $('resetModalSplitBtn').hidden = !useCompare;
 }
 async function openPhoto(id){
   const photo = await getPhoto(id);
@@ -2313,7 +2393,6 @@ function closePhoto(){
   $('modalStage').classList.remove('comparing');
   $('modalImage').removeAttribute('src');
   $('modalCompareImage').removeAttribute('src');
-  $('resetModalSplitBtn').hidden = true;
   revokeModalUrls();
   state.selectedPhoto = null;
   state.activeModalPhoto = null;
@@ -2377,7 +2456,9 @@ $('modalClose').addEventListener('click', closePhoto);
 $('viewFilmBtn').addEventListener('click', () => { state.modalViewMode = 'film'; syncModalPreview(); });
 $('viewOriginalBtn').addEventListener('click', () => { state.modalViewMode = 'original'; syncModalPreview(); });
 $('viewCompareBtn').addEventListener('click', () => { state.modalViewMode = 'compare'; syncModalPreview(); });
-$('resetModalSplitBtn').addEventListener('click', () => updateModalSplitPosition(0.5));
+$('resetModalSplitBtn')?.addEventListener('click', () => {
+  updateModalSplitPosition(0.5);
+});
 
 let draggingModalSplit = false;
 function positionModalSplitFromClientX(clientX){
@@ -2424,15 +2505,10 @@ $('modalSaveFilm').addEventListener('click', () => state.selectedPhoto && savePh
 $('modalSaveOriginal').addEventListener('click', () => state.selectedPhoto && savePhotoVersion(state.selectedPhoto, 'original'));
 $('modalDelete').addEventListener('click', async () => {
   if (!state.selectedPhoto) return;
-  try {
-    await deletePhoto(state.selectedPhoto);
-    closePhoto();
-    await renderGallery();
-    message.textContent = 'Photograph deleted from your Film Roll.';
-  } catch (err) {
-    console.error(err);
-    message.textContent = 'Could not delete photograph.';
-  }
+  await deletePhoto(state.selectedPhoto);
+  closePhoto();
+  await renderGallery();
+  message.textContent = 'Photograph deleted from your Film Roll.';
 });
 
 function values(){
@@ -2775,15 +2851,16 @@ function updateExposureReadouts(){
   const track = state.stream?.getVideoTracks?.()[0];
   const caps = track?.getCapabilities?.() || {};
   const st = track?.getSettings?.() || {};
+  const srcW = st.width || (state.demoActive ? state.demoCanvas?.width : 0);
+  const srcH = st.height || (state.demoActive ? state.demoCanvas?.height : 0);
   $('evReadout').textContent = Number($('ev').value || 0).toFixed(1);
   $('wheelEV').textContent = Number($('exposure').value || 0).toFixed(1);
-  $('ssReadout').textContent = st.exposureTime ? `1/${Math.round(1 / st.exposureTime)}` : 'AUTO';
+  $('ssReadout').textContent = st.exposureTime ? `1/${Math.round(1 / st.exposureTime)}` : (caps.exposureTime ? 'AUTO' : 'AUTO');
   $('isoReadout').textContent = st.iso ? String(Math.round(st.iso)) : 'AUTO';
-  $('meterValue').textContent = state.stream ? 'LIVE' : '—';
-  $('resolutionReadout').textContent = st.width ? `${st.width} × ${st.height}` : 'WAITING FOR CAMERA';
-  $('resolutionSetting').textContent = st.width ? `${st.width} × ${st.height}` : 'Available after camera starts';
-  $('topFormat').textContent = `JPEG · ${st.width ? Math.round(st.width * st.height / 1e6) + ' MP' : '— MP'} · ${state.aspect}`;
-  void caps;
+  $('meterValue').textContent = state.stream ? 'LIVE' : (state.demoActive ? 'LAB' : '—');
+  $('resolutionReadout').textContent = srcW ? `${srcW} × ${srcH}` : 'WAITING FOR CAMERA';
+  $('resolutionSetting').textContent = srcW ? `${srcW} × ${srcH}` : 'Available after camera starts';
+  $('topFormat').textContent = `JPEG · ${srcW ? (srcW * srcH / 1e6).toFixed(1) + ' MP' : '— MP'} · ${state.aspect}`;
   updateRollReadout();
 }
 function updatePreview(){
@@ -2793,10 +2870,12 @@ function updatePreview(){
   persistCameraPrefs();
 }
 function renderLivePreview(){
-  if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+  if (!hasActiveSource()) return;
+  const sourceEl = state.stream ? video : state.demoCanvas;
   const [rw, rh] = state.aspect.split('/').map(Number);
   const ratio = (rw && rh) ? (rw / rh) : 0.75;
-  const vw = video.videoWidth, vh = video.videoHeight;
+  const vw = state.stream ? video.videoWidth : state.demoCanvas.width;
+  const vh = state.stream ? video.videoHeight : state.demoCanvas.height;
   const source = vw / vh;
   let sx = 0, sy = 0, sw = vw, sh = vh;
   if (source > ratio) { sw = vh * ratio; sx = (vw - sw) / 2; }
@@ -2810,11 +2889,11 @@ function renderLivePreview(){
     previewCanvas.height = h;
   }
   previewCtx.save();
-  if (state.facing === 'user' && $('mirrorFront')?.checked) {
+  if (state.stream && state.facing === 'user' && $('mirrorFront')?.checked) {
     previewCtx.translate(w, 0);
     previewCtx.scale(-1, 1);
   }
-  previewCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+  previewCtx.drawImage(sourceEl, sx, sy, sw, sh, 0, 0, w, h);
   previewCtx.restore();
   try {
     const settingsNow = currentSettings();
@@ -2879,7 +2958,7 @@ function selectRecipe(key){
   $('saturation').value = active.sat;
   $('contrast').value = active.con;
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 
 function buildRecipePayload(customName, customShort){
@@ -3013,7 +3092,7 @@ function applyStarterPreset(presetKey){
   state.activeStarterPreset = preset.id;
   persistCameraPrefs();
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
   message.textContent = `Applied "${preset.name}" starter preset.`;
 }
 
@@ -3198,22 +3277,22 @@ function exportActiveRecipeJson(){
 document.querySelectorAll('.recipe').forEach(b => b.addEventListener('click', () => selectRecipe(b.dataset.recipe)));
 sliders.forEach(id => $(id).addEventListener('input', () => {
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }));
 $('grainMain')?.addEventListener('input', e => {
   $('grain').value = e.target.value;
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 });
 $('halationMain')?.addEventListener('input', e => {
   state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 });
 $('halationDrawer')?.addEventListener('input', e => {
   state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 });
 
 function syncWhiteBalance(source){
@@ -3225,7 +3304,7 @@ function syncWhiteBalance(source){
   $('tintDrawer').value = tint;
   $('awbBtn').classList.remove('active');
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 $('temperature').addEventListener('input', () => syncWhiteBalance('main'));
 $('tint').addEventListener('input', () => syncWhiteBalance('main'));
@@ -3236,20 +3315,6 @@ $('awbBtn').addEventListener('click', () => {
   $('tint').value = $('tintDrawer').value = 0;
   $('awbBtn').classList.add('active');
   updatePreview();
-});
-
-['mirrorFront','shutterSound','returnCamera','geotagging','dateStamp'].forEach(id => {
-  $(id)?.addEventListener('change', () => {
-    persistCameraPrefs();
-    if (id === 'mirrorFront' && state.stream && video.readyState >= 2) renderLivePreview();
-  });
-});
-['filmBorder','frameCaption'].forEach(id => {
-  $(id)?.addEventListener('input', () => persistCameraPrefs());
-  $(id)?.addEventListener('change', () => persistCameraPrefs());
-});
-$('preserveSettings')?.addEventListener('change', () => {
-  if ($('preserveSettings').checked) persistCameraPrefs();
 });
 
 function persistCameraPrefs(){
@@ -3267,17 +3332,6 @@ function persistCameraPrefs(){
       filmBatchNote: state.filmBatchNote,
       jpegQuality: state.jpegQuality,
       aspect: state.aspect,
-      priority: state.priority,
-      processing: state.processing,
-      lutIntensity: state.lutIntensity,
-      lutMode: state.lutMode,
-      filmBorder: $('filmBorder')?.value || 'none',
-      dateStamp: !!$('dateStamp')?.checked,
-      frameCaption: $('frameCaption')?.value || '',
-      mirrorFront: !!$('mirrorFront')?.checked,
-      shutterSound: !!$('shutterSound')?.checked,
-      returnCamera: !!$('returnCamera')?.checked,
-      geotagging: !!$('geotagging')?.checked,
       vignette: state.vignette,
       halation: state.halation,
       lightLeak: state.lightLeak,
@@ -3327,20 +3381,6 @@ function restoreCameraPrefs(){
     if (typeof saved.curveShadows === 'number') state.curveShadows = saved.curveShadows;
     if (typeof saved.curveMidtones === 'number') state.curveMidtones = saved.curveMidtones;
     if (typeof saved.curveHighlights === 'number') state.curveHighlights = saved.curveHighlights;
-    if (typeof saved.processing === 'string') state.processing = saved.processing;
-    if (typeof saved.lutIntensity === 'number') state.lutIntensity = saved.lutIntensity;
-    if (typeof saved.lutMode === 'string') state.lutMode = saved.lutMode;
-    if (typeof saved.priority === 'string' && ['A','M','S','I'].includes(saved.priority)) {
-      state.priority = saved.priority;
-      $('priorityLetter').textContent = saved.priority;
-    }
-    if (typeof saved.filmBorder === 'string' && $('filmBorder')) $('filmBorder').value = saved.filmBorder;
-    if (typeof saved.dateStamp === 'boolean' && $('dateStamp')) $('dateStamp').checked = saved.dateStamp;
-    if (typeof saved.frameCaption === 'string' && $('frameCaption')) $('frameCaption').value = saved.frameCaption;
-    if (typeof saved.mirrorFront === 'boolean' && $('mirrorFront')) $('mirrorFront').checked = saved.mirrorFront;
-    if (typeof saved.shutterSound === 'boolean' && $('shutterSound')) $('shutterSound').checked = saved.shutterSound;
-    if (typeof saved.returnCamera === 'boolean' && $('returnCamera')) $('returnCamera').checked = saved.returnCamera;
-    if (typeof saved.geotagging === 'boolean' && $('geotagging')) $('geotagging').checked = saved.geotagging;
     if (typeof saved.gridOn === 'boolean') {
       state.gridOn = saved.gridOn;
       $('grid').style.display = state.gridOn ? 'block' : 'none';
@@ -3382,7 +3422,7 @@ $('reset').addEventListener('click', () => {
   $('tintDrawer').value = 0;
   $('awbBtn').classList.add('active');
   updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 });
 $('resetCameraBtn').addEventListener('click', () => {
   $('zoom').value = $('zoom').min || 1;
@@ -3392,7 +3432,7 @@ $('resetCameraBtn').addEventListener('click', () => {
   message.textContent = 'Camera controls returned to their available defaults.';
 });
 $('openPhotoSettings').addEventListener('click', () => {
-  message.textContent = 'Photo output: JPEG from still capture or camera stream, with optional border/date stamp.';
+  message.textContent = 'Photo output: JPEG from still capture, camera stream, Lab Test Scene, or imported photo.';
 });
 
 function setControlSupport(){
@@ -3493,7 +3533,7 @@ function positionSplitFromClientX(clientX){
   const rect = $('viewfinder').getBoundingClientRect();
   if (!rect.width) return;
   updateSplitPosition((clientX - rect.left) / rect.width);
-  if (state.stream && video.readyState >= 2) renderLivePreview();
+  if (hasActiveSource()) renderLivePreview();
 }
 $('splitLine').addEventListener('pointerdown', e => {
   e.preventDefault();
@@ -3520,9 +3560,9 @@ $('splitLine').addEventListener('pointercancel', () => {
 });
 $('splitLine').addEventListener('keydown', e => {
   const step = e.shiftKey ? 0.1 : 0.04;
-  if (e.key === 'ArrowLeft') { e.preventDefault(); updateSplitPosition(state.splitPos - step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
-  if (e.key === 'ArrowRight') { e.preventDefault(); updateSplitPosition(state.splitPos + step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
-  if (e.key === '0' || e.key === 'Home') { e.preventDefault(); updateSplitPosition(0.5); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); updateSplitPosition(state.splitPos - step); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); updateSplitPosition(state.splitPos + step); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }
+  if (e.key === '0' || e.key === 'Home') { e.preventDefault(); updateSplitPosition(0.5); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }
 });
 
 $('timerBtn').addEventListener('click', () => {
@@ -3541,22 +3581,6 @@ $('focusBtn').addEventListener('click', async () => {
     updateRollReadout();
   }
 });
-$('quickFocus')?.addEventListener('click', async () => {
-  if (!state.stream) {
-    message.textContent = 'Start the camera to trigger focus.';
-    return;
-  }
-  const track = state.stream.getVideoTracks?.()[0];
-  const caps = track?.getCapabilities?.() || {};
-  if (caps.focusMode?.includes('single-shot')) {
-    await applyTrackConstraint('focusMode', 'single-shot');
-    message.textContent = 'Single-shot auto-focus triggered.';
-  } else if (state.focusModes.length) {
-    $('focusBtn').click();
-  } else {
-    message.textContent = 'Continuous focus active.';
-  }
-});
 $('qualityBtn').addEventListener('click', () => {
   state.jpegQuality = state.jpegQuality >= 0.99 ? 0.95 : 0.99;
   $('outputQuality').value = String(state.jpegQuality);
@@ -3568,7 +3592,8 @@ $('qualityBtn').addEventListener('click', () => {
 
 async function startCamera(){
   if (!navigator.mediaDevices?.getUserMedia) {
-    message.textContent = 'Camera requires a secure HTTPS website (or localhost) in a supported browser.';
+    activateLabTestScene();
+    message.textContent = 'Camera API unavailable here · Opened Lab Test Scene so you can shoot and edit.';
     return;
   }
   try {
@@ -3611,6 +3636,8 @@ async function startCamera(){
       }
     }
     if (!stream) throw lastErr || new Error('Could not start camera');
+    state.demoActive = false;
+    state.demoCanvas = null;
     state.stream = stream;
     video.srcObject = state.stream;
     await video.play();
@@ -3651,16 +3678,16 @@ async function startCamera(){
     updatePreview();
     startPreviewLoop();
   } catch (e) {
-    console.error(e);
-    $('status').textContent = 'CAMERA OFF';
-    message.textContent = 'Camera unavailable: ' + (e?.message || 'Check camera permission or tap IMPORT PHOTO.');
+    console.warn('Live camera unavailable, falling back to Lab Test Scene:', e);
+    activateLabTestScene();
+    message.textContent = 'No live camera detected · Lab Test Scene loaded so you can shoot & test looks.';
   }
 }
 
 $('flip').addEventListener('click', async () => {
   state.facing = state.facing === 'environment' ? 'user' : 'environment';
   if (state.stream) await startCamera();
-  else message.textContent = 'Camera direction selected. Start the camera.';
+  else message.textContent = 'Camera direction selected. Start the camera or use Lab Test Scene.';
 });
 
 async function canvasBlob(targetCanvas, quality=state.jpegQuality){
@@ -3728,7 +3755,7 @@ function playFilmAdvanceSound(){
 }
 
 async function getCaptureSourceImage(){
-  if (state.imageCapture && typeof state.imageCapture.takePhoto === 'function') {
+  if (state.stream && state.imageCapture && typeof state.imageCapture.takePhoto === 'function') {
     try {
       const stillBlob = await state.imageCapture.takePhoto();
       if (stillBlob && stillBlob.size > 0) {
@@ -3745,13 +3772,16 @@ async function getCaptureSourceImage(){
       console.info('Falling back to video frame capture:', e);
     }
   }
+  if (state.demoActive && state.demoCanvas) {
+    return { source: state.demoCanvas, width: state.demoCanvas.width, height: state.demoCanvas.height, cleanup: () => {} };
+  }
   return { source: video, width: video.videoWidth, height: video.videoHeight, cleanup: () => {} };
 }
 
 async function takePhoto(){
   if (state.shutterBusy) return;
-  if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
-    message.textContent = 'Camera is not ready yet. Tap START CAMERA or IMPORT PHOTO.';
+  if (!hasActiveSource()) {
+    message.textContent = 'Camera is not ready yet. Tap START CAMERA, LAB TEST SCENE, or IMPORT PHOTO.';
     return;
   }
   state.shutterBusy = true;
@@ -3766,13 +3796,13 @@ async function takePhoto(){
         await new Promise(r => setTimeout(r, 1000));
       }
     }
-    if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    if (!hasActiveSource()) {
       throw new Error('Camera paused. Please restart the camera.');
     }
     playShutterClick();
     captured = await getCaptureSourceImage();
-    const width = captured.width || video.videoWidth;
-    const height = captured.height || video.videoHeight;
+    const width = captured.width || video.videoWidth || state.demoCanvas?.width || 1200;
+    const height = captured.height || video.videoHeight || state.demoCanvas?.height || 1600;
     const [rw, rh] = state.aspect.split('/').map(Number);
     const ratio = (rw && rh) ? (rw / rh) : 0.75;
     const sourceRatio = width / height;
@@ -3783,7 +3813,7 @@ async function takePhoto(){
     canvas.width = Math.max(1, Math.round(sw));
     canvas.height = Math.max(1, Math.round(sh));
     ctx.save();
-    if (state.facing === 'user' && $('mirrorFront').checked) {
+    if (state.stream && state.facing === 'user' && $('mirrorFront').checked) {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
@@ -3821,7 +3851,7 @@ async function takePhoto(){
       pixelWidth: framedCanvas.width,
       pixelHeight: framedCanvas.height,
       megapixels: Number(megapixels),
-      captureSource: 'live-camera-stream',
+      captureSource: state.stream ? 'live-camera-stream' : 'lab-test-scene',
       lutName: state.lutName,
       location
     });
@@ -3841,7 +3871,7 @@ async function takePhoto(){
 }
 
 $('viewfinder').addEventListener('click', async e => {
-  if (!state.stream || e.target.closest('button') || e.target.closest('#splitLine')) return;
+  if (!hasActiveSource() || e.target.closest('button') || e.target.closest('#splitLine')) return;
   if (state.splitWipeOn) {
     positionSplitFromClientX(e.clientX);
     persistCameraPrefs();
@@ -3853,14 +3883,16 @@ $('viewfinder').addEventListener('click', async e => {
   $('viewfinder').classList.remove('focus-pulse');
   void $('viewfinder').offsetWidth;
   $('viewfinder').classList.add('focus-pulse');
-  const track = state.stream.getVideoTracks()[0];
-  try {
-    const caps = track.getCapabilities?.();
-    if (caps?.focusMode?.includes('single-shot')) {
-      await track.applyConstraints({advanced: [{focusMode: 'single-shot'}]});
-      message.textContent = 'Auto-focus requested.';
-    }
-  } catch (err) {}
+  const track = state.stream?.getVideoTracks?.()[0];
+  if (track) {
+    try {
+      const caps = track.getCapabilities?.();
+      if (caps?.focusMode?.includes('single-shot')) {
+        await track.applyConstraints({advanced: [{focusMode: 'single-shot'}]});
+        message.textContent = 'Auto-focus requested.';
+      }
+    } catch (err) {}
+  }
 });
 
 function setSettingsOpen(open){
@@ -3897,7 +3929,6 @@ function setPriority(mode){
   $('cameraModeLabel').textContent = ({A:'AUTO PRIORITY', M:'MANUAL', S:'SHUTTER PRIORITY', I:'ISO PRIORITY'})[mode];
   $('priorityBtn').classList.add('active');
   updateExposureReadouts();
-  persistCameraPrefs();
 }
 function priorityDescription(p){
   return ({
@@ -3985,7 +4016,7 @@ function renderLooksPanel(){
   bindPanelRange('panelLeak', v => {
     state.lightLeak = v;
     persistCameraPrefs();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
+    if (hasActiveSource()) renderLivePreview();
   }, '%');
   $('cycleLeakSeedBtn').addEventListener('click', () => {
     state.lightLeakSeed = ((Math.imul(state.lightLeakSeed || 17, 1664525) + 1013904223) >>> 0) % 9999 + 1;
@@ -3993,13 +4024,13 @@ function renderLooksPanel(){
     if (!state.lightLeak) state.lightLeak = 45;
     persistCameraPrefs();
     renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
+    if (hasActiveSource()) renderLivePreview();
   });
   $('toggleExpiredBtn').addEventListener('click', () => {
     state.expiredMode = !state.expiredMode;
     persistCameraPrefs();
     renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
+    if (hasActiveSource()) renderLivePreview();
   });
   $('saveCustomLookBtn').addEventListener('click', () => {
     saveCurrentAsCustomRecipe($('customRecipeName')?.value, $('customRecipeShort')?.value);
@@ -4007,33 +4038,13 @@ function renderLooksPanel(){
   });
   $('exportRecipeJsonBtn').addEventListener('click', () => exportActiveRecipeJson());
   $('importRecipeJsonBtn').addEventListener('click', () => $('recipeFile').click());
-  $('processNatural').addEventListener('click', () => {
-    state.processing = 'natural';
-    persistCameraPrefs();
-    renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
-  $('processStandard').addEventListener('click', () => {
-    state.processing = 'standard';
-    persistCameraPrefs();
-    renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
+  $('processNatural').addEventListener('click', () => { state.processing = 'natural'; renderLooksPanel(); if (hasActiveSource()) renderLivePreview(); });
+  $('processStandard').addEventListener('click', () => { state.processing = 'standard'; renderLooksPanel(); if (hasActiveSource()) renderLivePreview(); });
   $('importLutBtn').addEventListener('click', () => $('lutFile').click());
-  $('clearLutBtn').addEventListener('click', () => {
-    state.lut = null;
-    state.lutName = 'None';
-    updatePreview();
-    renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
-  bindPanelRange('lutIntensity', v => {
-    state.lutIntensity = v;
-    persistCameraPrefs();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  }, '%');
-  $('lutBaked').addEventListener('click', () => { state.lutMode = 'baked'; persistCameraPrefs(); renderLooksPanel(); });
-  $('lutPreview').addEventListener('click', () => { state.lutMode = 'preview'; persistCameraPrefs(); renderLooksPanel(); });
+  $('clearLutBtn').addEventListener('click', () => { state.lut = null; state.lutName = 'None'; updatePreview(); renderLooksPanel(); if (hasActiveSource()) renderLivePreview(); });
+  bindPanelRange('lutIntensity', v => { state.lutIntensity = v; if (hasActiveSource()) renderLivePreview(); }, '%');
+  $('lutBaked').addEventListener('click', () => { state.lutMode = 'baked'; renderLooksPanel(); });
+  $('lutPreview').addEventListener('click', () => { state.lutMode = 'preview'; renderLooksPanel(); });
 }
 
 $('starterPresetFile')?.addEventListener('change', async e => {
@@ -4119,5 +4130,449 @@ $('lutFile').addEventListener('change', async e => {
     state.lutName = file.name;
     updatePreview();
     renderLooksPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
+    if (hasActiveSource()) renderLivePreview();
   } catch (err) {
+    message.textContent = 'Could not read this LUT. Please use a valid .cube 3D LUT.';
+    console.warn(err);
+  }
+  e.target.value = '';
+});
+
+function drawToneCurveCanvas(){
+  const c = $('toneCurveCanvas');
+  if (!c) return;
+  const g = c.getContext('2d');
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+
+  g.strokeStyle = '#ffffff18';
+  g.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const p = (w / 4) * i;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke();
+    const py = (h / 4) * i;
+    g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke();
+  }
+
+  g.strokeStyle = '#ffffff2e';
+  g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(0, h); g.lineTo(w, 0); g.stroke();
+  g.setLineDash([]);
+
+  g.strokeStyle = '#e84b2e';
+  g.lineWidth = 2.2;
+  g.beginPath();
+  for (let px = 0; px <= w; px += 4) {
+    const inX = px / w;
+    const outY = evaluateToneCurveValue(inX, state.curveShadows, state.curveMidtones, state.curveHighlights);
+    const cy = h - outY * h;
+    if (px === 0) g.moveTo(px, cy);
+    else g.lineTo(px, cy);
+  }
+  g.stroke();
+
+  const anchors = [0.22, 0.50, 0.78];
+  anchors.forEach(ax => {
+    const ay = evaluateToneCurveValue(ax, state.curveShadows, state.curveMidtones, state.curveHighlights);
+    g.fillStyle = '#f2f2f0';
+    g.beginPath();
+    g.arc(ax * w, h - ay * h, 4.5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#e84b2e';
+    g.lineWidth = 1.5;
+    g.stroke();
+  });
+}
+
+function renderColorPanel(){
+  openPanel('Color · WB & Tone Curve', `
+    <div class="panel-actions">
+      <button type="button" id="wbAuto" class="${state.wbPreset === 'AWB' ? 'active' : ''}">AUTO WB</button>
+      <button type="button" id="wbManual" class="${state.wbPreset === 'MWB' ? 'active' : ''}">MANUAL WB</button>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">WHITE BALANCE PRESETS</div>
+    <div class="panel-option-grid" style="margin-top:9px">
+      ${[['Cloudy',6500,15],['Daylight',5600,0],['Shade',7500,10],['Tungsten',4000,10],['Fluorescent',4300,15]].map(([n,t,ti]) => `<button type="button" class="panel-option" data-wb="${n}" data-temp="${t}" data-tint="${ti}">${n.toUpperCase()}<small>${t} K · Tint ${ti}</small></button>`).join('')}
+    </div>
+    ${panelRange('panelTemp', 'Temperature', 2500, 9000, 100, Number($('temperature').value), ' K')}
+    ${panelRange('panelTint', 'Tint', -50, 50, 1, Number($('tint').value), '')}
+    <div class="panel-actions"><button type="button" id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
+    <div class="eyebrow" style="margin-top:18px">SPLIT-TONE TINT</div>
+    ${panelRange('splitShadowWarm', 'Shadow tint (-Cool / +Warm)', -50, 50, 1, state.splitShadowWarm, '')}
+    ${panelRange('splitHighlightWarm', 'Highlight tint (-Cool / +Warm)', -50, 50, 1, state.splitHighlightWarm, '')}
+    <div class="eyebrow" style="margin-top:18px">3-POINT TONE CURVE</div>
+    <canvas id="toneCurveCanvas" class="curve-canvas" width="320" height="126"></canvas>
+    ${panelRange('curveShadows', 'Shadows', -50, 50, 1, state.curveShadows, '')}
+    ${panelRange('curveMidtones', 'Midtones', -50, 50, 1, state.curveMidtones, '')}
+    ${panelRange('curveHighlights', 'Highlights', -50, 50, 1, state.curveHighlights, '')}
+    <div class="panel-actions">
+      <button type="button" id="curveSCurveBtn">S-CURVE</button>
+      <button type="button" id="curveMatteBtn">MATTE LIFT</button>
+      <button type="button" id="curveResetBtn">RESET CURVE</button>
+    </div>
+  `);
+  drawToneCurveCanvas();
+  $('wbAuto').addEventListener('click', () => {
+    state.wbPreset = 'AWB';
+    $('temperature').value = $('temperatureDrawer').value = 5500;
+    $('tint').value = $('tintDrawer').value = 0;
+    syncWhiteBalance('main');
+    renderColorPanel();
+  });
+  $('wbManual').addEventListener('click', () => { state.wbPreset = 'MWB'; renderColorPanel(); });
+  $('controlPanelBody').querySelectorAll('[data-wb]').forEach(b => b.addEventListener('click', () => {
+    state.wbPreset = 'MWB';
+    $('temperature').value = $('temperatureDrawer').value = b.dataset.temp;
+    $('tint').value = $('tintDrawer').value = b.dataset.tint;
+    syncWhiteBalance('main');
+    renderColorPanel();
+  }));
+  bindPanelRange('panelTemp', v => { $('temperature').value = $('temperatureDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (hasActiveSource()) renderLivePreview(); }, ' K');
+  bindPanelRange('panelTint', v => { $('tint').value = $('tintDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (hasActiveSource()) renderLivePreview(); }, '');
+  bindPanelRange('splitShadowWarm', v => { state.splitShadowWarm = v; persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }, '');
+  bindPanelRange('splitHighlightWarm', v => { state.splitHighlightWarm = v; persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }, '');
+  bindPanelRange('curveShadows', v => { state.curveShadows = v; drawToneCurveCanvas(); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }, '');
+  bindPanelRange('curveMidtones', v => { state.curveMidtones = v; drawToneCurveCanvas(); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }, '');
+  bindPanelRange('curveHighlights', v => { state.curveHighlights = v; drawToneCurveCanvas(); persistCameraPrefs(); if (hasActiveSource()) renderLivePreview(); }, '');
+  $('curveSCurveBtn').addEventListener('click', () => {
+    state.curveShadows = -16; state.curveMidtones = 4; state.curveHighlights = 16;
+    persistCameraPrefs(); renderColorPanel();
+    if (hasActiveSource()) renderLivePreview();
+  });
+  $('curveMatteBtn').addEventListener('click', () => {
+    state.curveShadows = 22; state.curveMidtones = 6; state.curveHighlights = -8;
+    persistCameraPrefs(); renderColorPanel();
+    if (hasActiveSource()) renderLivePreview();
+  });
+  $('curveResetBtn').addEventListener('click', () => {
+    state.curveShadows = 0; state.curveMidtones = 0; state.curveHighlights = 0;
+    persistCameraPrefs(); renderColorPanel();
+    if (hasActiveSource()) renderLivePreview();
+  });
+  $('grayCard').addEventListener('click', () => {
+    const srcEl = state.stream ? video : state.demoCanvas;
+    const sw = state.stream ? video.videoWidth : state.demoCanvas?.width;
+    const sh = state.stream ? video.videoHeight : state.demoCanvas?.height;
+    if (!hasActiveSource() || !sw || !sh) {
+      message.textContent = 'Start the camera or Lab Test Scene and point it at a neutral grey card first.';
+      return;
+    }
+    const c = document.createElement('canvas'), cx = c.getContext('2d');
+    c.width = 24; c.height = 24;
+    cx.drawImage(srcEl, sw*0.4, sh*0.4, sw*0.2, sh*0.2, 0, 0, 24, 24);
+    const d = cx.getImageData(0, 0, 24, 24).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; }
+    const px = d.length / 4;
+    r /= px; g /= px; b /= px;
+    const avg = (r + g + b) / 3;
+    const temp = Math.max(2500, Math.min(9000, Math.round((5500 + (b - r) * 22) / 100) * 100));
+    const tint = Math.max(-50, Math.min(50, Math.round((avg - g) * 0.65)));
+    $('temperature').value = $('temperatureDrawer').value = temp;
+    $('tint').value = $('tintDrawer').value = tint;
+    state.wbPreset = 'MWB';
+    updatePreview();
+    renderColorPanel();
+  });
+}
+
+function renderExposurePanel(){
+  const track = state.stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.() || {};
+  const hasSS = !!caps.exposureTime, hasISO = !!caps.iso;
+  const currentSS = track?.getSettings?.().exposureTime || 0;
+  const currentISO = track?.getSettings?.().iso || 100;
+  openPanel('Exposure Control', `
+    <div class="exposure-priorities">
+      ${[['A','AUTO'],['M','MANUAL'],['S','SHUTTER'],['I','ISO']].map(([v, n]) => `<button type="button" data-priority="${v}" class="${state.priority === v ? 'active' : ''}"><b>${v}</b><small>${n}</small></button>`).join('')}
+    </div>
+    <p class="panel-note" id="priorityNote">${priorityDescription(state.priority)}</p>
+    ${panelRange('panelFilmExp', 'Film exposure compensation', -1.5, 1.5, 0.1, Number($('exposure').value || 0), ' EV')}
+    ${panelRange('panelEV', 'Hardware exposure compensation', -2, 2, 0.1, Number($('ev').value || 0), ' EV')}
+    <div class="panel-range">
+      <label for="panelSS">Shutter speed</label>
+      <output id="panelSSOut">${currentSS ? `1/${Math.round(1 / currentSS)}` : 'N/A'}</output>
+      <input id="panelSS" type="range" min="0.0005" max="0.1" step="0.0005" value="${currentSS || 0.004}" ${hasSS ? '' : 'disabled'}>
+    </div>
+    <div class="panel-range">
+      <label for="panelISO">ISO</label>
+      <output id="panelISOOut">${currentISO}</output>
+      <input id="panelISO" type="range" min="${caps.iso?.min || 25}" max="${caps.iso?.max || 3200}" step="${caps.iso?.step || 1}" value="${currentISO}" ${hasISO ? '' : 'disabled'}>
+    </div>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-priority]').forEach(b => b.addEventListener('click', () => {
+    setPriority(b.dataset.priority);
+    renderExposurePanel();
+  }));
+  bindPanelRange('panelFilmExp', v => {
+    $('exposure').value = v;
+    updatePreview();
+    if (hasActiveSource()) renderLivePreview();
+  }, ' EV');
+  bindPanelRange('panelEV', async v => {
+    $('ev').value = v;
+    $('evValue').textContent = v.toFixed(1);
+    await applyTrackConstraint('exposureCompensation', v);
+    updateExposureReadouts();
+  }, ' EV');
+  if (hasSS) $('panelSS').addEventListener('input', async e => {
+    $('panelSSOut').textContent = '1/' + Math.round(1 / Number(e.target.value));
+    await applyTrackConstraint('exposureTime', Number(e.target.value));
+    updateExposureReadouts();
+  });
+  if (hasISO) $('panelISO').addEventListener('input', async e => {
+    $('panelISOOut').textContent = e.target.value;
+    await applyTrackConstraint('iso', Number(e.target.value));
+    updateExposureReadouts();
+  });
+}
+
+function renderModesPanel(){
+  const pp = Number(state.pushPullStops || 0);
+  const ppLabel = pp > 0 ? `+${pp} PUSH` : (pp < 0 ? `${pp} PULL` : '0.0 NORMAL');
+  const stopOptions = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+  openPanel('Modes + Film Roll', `
+    <div class="panel-option-grid">
+      <button type="button" class="panel-option active" data-mode="photo">PHOTO<small>Still photography</small></button>
+      <button type="button" class="panel-option" data-mode="zen">ZEN<small>Minimal camera screen</small></button>
+      <button type="button" class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
+      <button type="button" class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">PUSH / PULL DEVELOPMENT · ${ppLabel}</div>
+    <div class="panel-actions" style="margin-top:8px">
+      ${stopOptions.map(s => `<button type="button" data-pushpull="${s}" class="${pp === s ? 'active' : ''}">${s > 0 ? '+' + s.toFixed(1) : s.toFixed(1)}</button>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-top:14px">FILM BATCH NOTES</div>
+    <div class="panel-form-grid" style="grid-template-columns:1fr;margin-top:8px">
+      <input type="text" id="filmBatchNoteInput" class="panel-input" maxlength="80" placeholder="Batch ID, lab or stock note (e.g. Lab Batch #14 · Cold stored)" value="${(state.filmBatchNote || '').replace(/"/g, '&quot;')}">
+    </div>
+    <div class="eyebrow" style="margin-top:16px">FILM ROLL CASSETTE · ${String(state.rollFrame + 1).padStart(2, '0')} / ${String(state.rollLength).padStart(2, '0')}</div>
+    <div class="panel-actions">
+      <button type="button" data-roll-len="24" class="${state.rollLength === 24 ? 'active' : ''}">24-FRAME ROLL</button>
+      <button type="button" data-roll-len="36" class="${state.rollLength === 36 ? 'active' : ''}">36-FRAME ROLL</button>
+      <button type="button" id="newRollBtn">LOAD NEW ROLL</button>
+    </div>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === 'zen') { closePanel(); toggleZen(true); return; }
+    if (b.dataset.mode === 'portrait') setAspect('3/4');
+    if (b.dataset.mode === 'photo') toggleZen(false);
+    if (b.dataset.mode === 'film') selectRecipe('gold');
+    renderModesPanel();
+  }));
+  $('controlPanelBody').querySelectorAll('[data-pushpull]').forEach(b => b.addEventListener('click', () => {
+    setPushPullStops(Number(b.dataset.pushpull));
+    renderModesPanel();
+  }));
+  $('filmBatchNoteInput')?.addEventListener('input', e => {
+    setFilmBatchNote(e.target.value);
+  });
+  $('controlPanelBody').querySelectorAll('[data-roll-len]').forEach(b => b.addEventListener('click', () => {
+    setRollLength(Number(b.dataset.rollLen));
+    renderModesPanel();
+  }));
+  $('newRollBtn').addEventListener('click', () => {
+    startNewRoll();
+    message.textContent = `Loaded fresh ${state.rollLength}-frame roll (Leak seed #${state.lightLeakSeed}).`;
+    renderModesPanel();
+  });
+}
+
+function renderOpticsPanel(){
+  const track = state.stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.() || {};
+  const min = caps.zoom?.min ?? 1, max = caps.zoom?.max ?? 1;
+  const presets = [['0.5×',0.5],['1×',1],['2×',2],['3×',3],['4×',4],['5×',5]].filter(x => x[1] >= min && x[1] <= max);
+  openPanel('Optics · Zoom & Character', `
+    <div class="eyebrow">AVAILABLE CAMERA ZOOM</div>
+    <div class="panel-option-grid" style="margin-top:10px">
+      ${presets.length
+        ? presets.map(([label, value]) => `<button type="button" class="panel-option" data-zoom="${value}">${label}<small>${value === 1 ? 'Native view' : 'Device-reported zoom'}</small></button>`).join('')
+        : '<div class="panel-note">Start the camera to check zoom availability.</div>'}
+    </div>
+    ${panelRange('opticsZoom', 'Zoom', min, max, caps.zoom?.step ?? 0.1, Number($('zoom').value || min), '×')}
+    ${panelRange('opticsGrain', 'Film grain intensity', 0, 100, 1, Number($('grain').value || 0), '%')}
+    ${panelRange('opticsVignette', 'Optical vignette', 0, 100, 1, state.vignette, '%')}
+    ${panelRange('opticsHalation', 'Highlight halation', 0, 100, 1, state.halation, '%')}
+  `);
+  $('controlPanelBody').querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', async () => {
+    $('zoom').value = b.dataset.zoom;
+    $('zoomValue').textContent = Number(b.dataset.zoom).toFixed(1) + '×';
+    await applyTrackConstraint('zoom', Number(b.dataset.zoom));
+  }));
+  if (caps.zoom) bindPanelRange('opticsZoom', async v => {
+    $('zoom').value = v;
+    $('zoomValue').textContent = v.toFixed(1) + '×';
+    await applyTrackConstraint('zoom', v);
+  }, '×');
+  bindPanelRange('opticsGrain', v => { $('grain').value = v; updatePreview(); if (hasActiveSource()) renderLivePreview(); }, '%');
+  bindPanelRange('opticsVignette', v => { state.vignette = v; updatePreview(); if (hasActiveSource()) renderLivePreview(); }, '%');
+  bindPanelRange('opticsHalation', v => { state.halation = v; updatePreview(); if (hasActiveSource()) renderLivePreview(); }, '%');
+}
+
+function toggleZen(force){
+  state.zen = typeof force === 'boolean' ? force : !state.zen;
+  document.body.classList.toggle('zen', state.zen);
+  $('commandBtn').classList.toggle('active', state.zen);
+  if (state.zen) {
+    $('start').textContent = 'EXIT ZEN';
+    message.textContent = 'ZEN MODE · Tap EXIT ZEN to return to camera controls.';
+  } else {
+    $('start').innerHTML = state.stream ? 'RESTART<br>CAMERA' : 'START CAMERA';
+    message.textContent = 'Camera controls restored.';
+  }
+}
+
+function setAspect(value){
+  state.aspect = value;
+  $('viewFormat').textContent = 'JPEG · ' + value.replace('/', ' : ');
+  $('aspectRatio').value = value;
+  const [w, h] = value.split('/').map(Number);
+  $('viewfinder').style.aspectRatio = `${w}/${h}`;
+  if (hasActiveSource()) renderLivePreview();
+  updateExposureReadouts();
+  persistCameraPrefs();
+}
+
+$('aspectRatio').addEventListener('change', e => setAspect(e.target.value));
+$('outputQuality').addEventListener('change', e => {
+  state.jpegQuality = Number(e.target.value);
+  const label = state.jpegQuality >= 0.98 ? 'MAX' : state.jpegQuality >= 0.94 ? 'HIGH' : 'BALANCED';
+  $('qualityBtn').textContent = 'JPEG · ' + label;
+  $('qualityBtn').classList.toggle('active', state.jpegQuality >= 0.98);
+  persistCameraPrefs();
+});
+
+$('looksOpen').addEventListener('click', renderLooksPanel);
+$('looksBtn').addEventListener('click', renderLooksPanel);
+$('quickStarter')?.addEventListener('click', renderLooksPanel);
+$('colorBtn').addEventListener('click', renderColorPanel);
+$('quickWB').addEventListener('click', renderColorPanel);
+$('exposureOpen').addEventListener('click', renderExposurePanel);
+$('exposureMeter')?.addEventListener('click', renderExposurePanel);
+$('evOpen').addEventListener('click', renderExposurePanel);
+$('isoReadoutButton').addEventListener('click', renderExposurePanel);
+$('meterBtn').addEventListener('click', renderExposurePanel);
+$('modesBtn').addEventListener('click', renderModesPanel);
+$('colorOpen').addEventListener('click', renderColorPanel);
+$('commandBtn').addEventListener('click', () => toggleZen());
+$('galleryBtn').addEventListener('click', () => {
+  $('gallery').scrollIntoView({behavior: 'smooth', block: 'start'});
+  message.textContent = 'Viewing your saved Film Roll.';
+});
+$('flipQuick').addEventListener('click', () => $('flip').click());
+$('settingsOpen').addEventListener('click', () => setSettingsOpen(true));
+$('settingsClose').addEventListener('click', () => setSettingsOpen(false));
+$('settingsBackdrop').addEventListener('click', () => setSettingsOpen(false));
+$('controlPanelClose').addEventListener('click', closePanel);
+$('panelScrim').addEventListener('click', closePanel);
+document.querySelectorAll('.settings-nav button').forEach(b => b.addEventListener('click', () => {
+  setSettingsOpen(false);
+  const map = {looks: renderLooksPanel, color: renderColorPanel, exposure: renderExposurePanel, modes: renderModesPanel, optics: renderOpticsPanel};
+  map[b.dataset.panel]?.();
+}));
+
+$('start').addEventListener('click', () => {
+  if (state.zen) toggleZen(false);
+  else startCamera();
+});
+$('shutter').addEventListener('click', takePhoto);
+
+$('placeholderStartBtn')?.addEventListener('click', () => startCamera());
+$('placeholderDemoBtn')?.addEventListener('click', () => activateLabTestScene());
+$('placeholderImportBtn')?.addEventListener('click', () => $('photoImportFile').click());
+$('photoImportFile').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file || state.shutterBusy) return;
+  state.shutterBusy = true;
+  let url = null;
+  try {
+    const img = new Image();
+    url = URL.createObjectURL(file);
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('Could not load selected photo.'));
+      img.src = url;
+    });
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const [rw, rh] = state.aspect.split('/').map(Number);
+    const ratio = (rw && rh) ? (rw / rh) : 0.75;
+    const sourceRatio = width / height;
+    let sx = 0, sy = 0, sw = width, sh = height;
+    if (sourceRatio > ratio) { sw = height * ratio; sx = (width - sw) / 2; }
+    else { sh = width / ratio; sy = (height - sh) / 2; }
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    const cleanFrame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const flatFrame = new ImageData(new Uint8ClampedArray(cleanFrame.data), cleanFrame.width, cleanFrame.height);
+    processFlatOriginalPixels(flatFrame);
+    ctx.putImageData(flatFrame, 0, 0);
+    const originalBlob = await canvasBlob(canvas, 0.98);
+
+    const settingsNow = currentSettings();
+    ctx.putImageData(cleanFrame, 0, 0);
+    await processCanvasInTiles(canvas, settingsNow, 7);
+    applyVignetteOverlay(canvas, state.vignette);
+    const framedCanvas = applyOptionalFrameAndStamp(canvas);
+    const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
+
+    state.photoNumber++;
+    try { localStorage.setItem('aomsamutPhotoNumber', String(state.photoNumber)); } catch (err) {}
+    const n = String(state.photoNumber).padStart(3, '0');
+    const megapixels = (framedCanvas.width * framedCanvas.height / 1000000).toFixed(1);
+    await storePhoto({
+      filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
+      originalName: 'AOMSAMUT-ORIGINAL-' + n + '.jpg',
+      recipe: state.recipe,
+      filmBlob,
+      originalBlob,
+      createdAt: Date.now(),
+      settings: settingsNow,
+      aspect: state.aspect,
+      pixelWidth: framedCanvas.width,
+      pixelHeight: framedCanvas.height,
+      megapixels: Number(megapixels),
+      captureSource: 'imported-photo',
+      lutName: state.lutName
+    });
+    await renderGallery();
+    message.textContent = 'Imported photo processed with ' + (getRecipeEntry(state.recipe)?.name || state.recipe) + ' and saved to Film Roll.';
+    await advanceRollAfterCapture();
+  } catch (err) {
+    console.error(err);
+    message.textContent = err?.message || 'Could not process imported photo.';
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    state.shutterBusy = false;
+  }
+});
+
+// Init
+setupPwaManifestAndWorker();
+initPixelWorker();
+selectRecipe('gold');
+restoreCameraPrefs();
+setAspect(state.aspect);
+updateRollReadout();
+openFilmDatabase().then(renderGallery).catch(e => {
+  console.warn(e);
+  message.textContent = 'Film Roll storage is unavailable in this browser session.';
+});
+if ($('returnCamera')?.checked) {
+  startCamera();
+}
+window.addEventListener('pagehide', () => {
+  stopPreviewLoop();
+  revokeGalleryUrls();
+  revokeModalUrls();
+  if (pixelWorker) { try { pixelWorker.terminate(); } catch (e) {} pixelWorker = null; }
+  if (pixelWorkerUrl) { URL.revokeObjectURL(pixelWorkerUrl); pixelWorkerUrl = null; }
+  if (state.stream) state.stream.getTracks().forEach(track => track.stop());
+});
+</script>
+</body>
+</html>
