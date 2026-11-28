@@ -518,7 +518,7 @@ button{cursor:pointer}
   padding:22px;
 }
 .modal.open{display:flex}
-.modal img{max-width:100%;max-height:62svh;object-fit:contain;border-radius:4px}
+.modal img{max-width:100%;max-height:56svh;object-fit:contain;border-radius:4px}
 .modal-toggle{
   display:flex;
   gap:8px;
@@ -537,7 +537,8 @@ button{cursor:pointer}
   border-color:var(--orange);
   color:var(--orange);
 }
-.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:12px 0}
+.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:10px 0 4px}
+.modal-meta{font-size:9px;color:#9b9b96;text-align:center;margin-bottom:12px;letter-spacing:.4px}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .modal-actions button{
   background:#252622;
@@ -1040,6 +1041,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <button type="button" id="viewOriginalBtn">FLAT ORIGINAL</button>
   </div>
   <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
+  <div class="modal-meta" id="modalMeta"></div>
   <div class="modal-actions">
     <button class="primary" id="modalSaveFilm" type="button">SAVE FILM PHOTO</button>
     <button id="modalSaveOriginal" type="button">SAVE FLAT ORIGINAL</button>
@@ -1091,6 +1093,7 @@ const state = {
   imageCapture: null,
   facing: 'environment',
   recipe: 'gold',
+  customRecipe: null,
   photoNumber: Number(localStorage.getItem('aomsamutPhotoNumber') || 0),
   db: null,
   selectedPhoto: null,
@@ -1114,11 +1117,40 @@ const state = {
   reticle: false,
   wbPreset: 'AWB',
   processing: 'standard',
+  vignette: 0,
+  halation: 0,
   lutName: 'None',
   lutIntensity: 100,
   lutMode: 'baked',
   lut: null
 };
+
+function getRecipeEntry(key){
+  if (key === 'custom' && state.customRecipe) return state.customRecipe;
+  return recipes[key] || recipes.gold;
+}
+function getProfileEntry(key){
+  if (key === 'custom' && state.customRecipe?.profile) return state.customRecipe.profile;
+  return profiles[key] || profiles.gold;
+}
+function ensureCustomRecipeButton(){
+  const shelf = $('recipeShelf');
+  let btn = shelf.querySelector('[data-recipe="custom"]');
+  if (!state.customRecipe) {
+    if (btn) btn.remove();
+    return;
+  }
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.className = 'recipe';
+    btn.type = 'button';
+    btn.dataset.recipe = 'custom';
+    btn.addEventListener('click', () => selectRecipe('custom'));
+    shelf.appendChild(btn);
+  }
+  btn.innerHTML = `${(state.customRecipe.short || 'CUSTOM').toUpperCase()}<small>CUSTOM</small>`;
+  btn.classList.toggle('active', state.recipe === 'custom');
+}
 
 function openFilmDatabase(){
   return new Promise((resolve, reject) => {
@@ -1228,6 +1260,20 @@ async function renderGallery(){
     container.append(item);
   });
 }
+function formatPhotoMetadata(photo){
+  const parts = [];
+  if (photo.pixelWidth && photo.pixelHeight) {
+    const mp = photo.megapixels || (photo.pixelWidth * photo.pixelHeight / 1e6).toFixed(1);
+    parts.push(`${mp} MP (${photo.pixelWidth}×${photo.pixelHeight})`);
+  }
+  const rName = getRecipeEntry(photo.recipe)?.name || photo.recipe;
+  if (rName) parts.push(rName);
+  if (photo.settings?.temperature) parts.push(`${Math.round(photo.settings.temperature)} K`);
+  if (photo.location?.latitude != null && photo.location?.longitude != null) {
+    parts.push(`GPS ${photo.location.latitude.toFixed(4)}, ${photo.location.longitude.toFixed(4)}`);
+  }
+  return parts.join(' · ');
+}
 function syncModalPreview(){
   const photo = state.activeModalPhoto;
   if (!photo) return;
@@ -1239,6 +1285,7 @@ function syncModalPreview(){
   state.modalUrl = url;
   $('modalImage').src = url;
   $('modalTitle').textContent = (useOriginal ? (photo.originalName || 'FLAT ORIGINAL') : (photo.filmName || 'FILM PHOTOGRAPH'));
+  $('modalMeta').textContent = formatPhotoMetadata(photo);
   $('viewFilmBtn').classList.toggle('active', !useOriginal);
   $('viewOriginalBtn').classList.toggle('active', !!useOriginal);
 }
@@ -1357,7 +1404,7 @@ function processFlatOriginalPixels(imageData){
 }
 function currentSettings(){
   const v = values();
-  const p = profiles[state.recipe] || profiles.gold;
+  const p = getProfileEntry(state.recipe);
   const isNatural = state.processing === 'natural';
   return {
     exposure: Math.pow(2, v.exposure),
@@ -1373,7 +1420,9 @@ function currentSettings(){
     highlightWarmth: isNatural ? 0 : p.highlightWarmth,
     shadowCool: isNatural ? 0 : p.shadowCool,
     shoulder: isNatural ? 0 : p.shoulder,
-    toe: isNatural ? 0 : p.toe
+    toe: isNatural ? 0 : p.toe,
+    vignette: state.vignette,
+    halation: state.halation
   };
 }
 function parseCubeLut(text){
@@ -1422,6 +1471,7 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
   const warmth = settings.warmth || 0;
   const fade = Math.max(0, settings.fade || 0);
   const grainAmount = Math.max(0, settings.grain || 0);
+  const halation = Math.max(0, (settings.halation || 0) / 100);
   const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
   const tint = settings.tint || 0;
   const greenBias = settings.green || 0;
@@ -1464,6 +1514,12 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     };
     r = tone(r); g = tone(g); b = tone(b);
 
+    if (halation > 0) {
+      const hiMask = clamp((0.2126*r + 0.7152*g + 0.0722*b) / 255 - 0.68) / 0.32;
+      r += hiMask * halation * 24;
+      g += hiMask * halation * 8;
+    }
+
     const lum = 0.2126*r + 0.7152*g + 0.0722*b;
     r = lum + (r - lum) * saturation;
     g = lum + (g - lum) * saturation;
@@ -1486,6 +1542,23 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     d[i+2] = clamp(b / 255) * 255;
   }
   return imageData;
+}
+
+function applyVignetteOverlay(targetCanvas, amount){
+  const v = Math.max(0, Math.min(100, Number(amount || 0))) / 100;
+  if (v <= 0) return;
+  const tctx = targetCanvas.getContext('2d');
+  const cx = targetCanvas.width / 2;
+  const cy = targetCanvas.height / 2;
+  const outerR = Math.hypot(cx, cy);
+  const innerR = outerR * (0.42 - v * 0.14);
+  const grad = tctx.createRadialGradient(cx, cy, Math.max(1, innerR), cx, cy, outerR);
+  grad.addColorStop(0, 'rgba(0,0,0,0)');
+  grad.addColorStop(1, `rgba(0,0,0,${(v * 0.65).toFixed(3)})`);
+  tctx.save();
+  tctx.fillStyle = grad;
+  tctx.fillRect(0, 0, targetCanvas.width, targetCanvas.height);
+  tctx.restore();
 }
 
 function applyOptionalFrameAndStamp(srcCanvas){
@@ -1584,6 +1657,7 @@ function renderLivePreview(){
     const frame = previewCtx.getImageData(0, 0, w, h);
     processFilmPixels(frame, currentSettings(), 7, true);
     previewCtx.putImageData(frame, 0, 0);
+    applyVignetteOverlay(previewCanvas, state.vignette);
   } catch (e) {
     console.warn('Live film preview processing failed', e);
   }
@@ -1610,20 +1684,39 @@ function startPreviewLoop(){
 }
 
 function selectRecipe(key){
-  if (!recipes[key]) return;
-  state.recipe = key;
-  const r = recipes[key];
-  $('recipeTitle').textContent = r.name;
-  $('recipeDesc').textContent = r.desc;
-  $('viewRecipe').textContent = r.name.toUpperCase();
-  const keys = Object.keys(recipes);
-  $('recipeCount').textContent = String(keys.indexOf(key) + 1).padStart(2, '0') + ' / ' + String(keys.length).padStart(2, '0');
-  document.querySelectorAll('.recipe').forEach(b => b.classList.toggle('active', b.dataset.recipe === key));
-  $('warmth').value = r.warm;
-  $('saturation').value = r.sat;
-  $('contrast').value = r.con;
+  ensureCustomRecipeButton();
+  const r = getRecipeEntry(key);
+  if (!r) return;
+  state.recipe = (key === 'custom' && state.customRecipe) ? 'custom' : (recipes[key] ? key : 'gold');
+  const active = getRecipeEntry(state.recipe);
+  $('recipeTitle').textContent = active.name;
+  $('recipeDesc').textContent = active.desc;
+  $('viewRecipe').textContent = active.name.toUpperCase();
+  const keys = Object.keys(recipes).concat(state.customRecipe ? ['custom'] : []);
+  $('recipeCount').textContent = String(keys.indexOf(state.recipe) + 1).padStart(2, '0') + ' / ' + String(keys.length).padStart(2, '0');
+  document.querySelectorAll('.recipe').forEach(b => b.classList.toggle('active', b.dataset.recipe === state.recipe));
+  $('warmth').value = active.warm;
+  $('saturation').value = active.sat;
+  $('contrast').value = active.con;
   updatePreview();
   if (state.stream && video.readyState >= 2) renderLivePreview();
+}
+
+function saveCurrentAsCustomRecipe(){
+  const v = values();
+  const baseProfile = getProfileEntry(state.recipe);
+  state.customRecipe = {
+    name: 'Custom Film Look',
+    short: 'CUSTOM',
+    desc: `Saved look · Warmth ${v.warmth >= 0 ? '+' : ''}${v.warmth} · Sat ${v.saturation}% · Con ${v.contrast}%`,
+    warm: v.warmth,
+    sat: v.saturation,
+    con: v.contrast,
+    profile: { ...baseProfile }
+  };
+  try { localStorage.setItem('aomsamutCustomRecipe', JSON.stringify(state.customRecipe)); } catch (e) {}
+  selectRecipe('custom');
+  message.textContent = 'Saved current settings as your Custom Film Look.';
 }
 
 document.querySelectorAll('.recipe').forEach(b => b.addEventListener('click', () => selectRecipe(b.dataset.recipe)));
@@ -1662,7 +1755,9 @@ function persistCameraPrefs(){
       values: values(),
       gridOn: state.gridOn,
       jpegQuality: state.jpegQuality,
-      aspect: state.aspect
+      aspect: state.aspect,
+      vignette: state.vignette,
+      halation: state.halation
     }));
   } catch (e) {
     console.warn('Could not persist camera preferences', e);
@@ -1670,15 +1765,20 @@ function persistCameraPrefs(){
 }
 function restoreCameraPrefs(){
   try {
+    const savedCustom = JSON.parse(localStorage.getItem('aomsamutCustomRecipe') || 'null');
+    if (savedCustom && savedCustom.name) state.customRecipe = savedCustom;
+    ensureCustomRecipeButton();
     const saved = JSON.parse(localStorage.getItem('aomsamutFilmLabPrefs') || 'null');
     if (!saved) return;
-    if (saved.recipe && recipes[saved.recipe]) selectRecipe(saved.recipe);
+    if (saved.recipe) selectRecipe(saved.recipe);
     if (saved.values) {
       Object.entries(saved.values).forEach(([id, val]) => {
         if ($(id)) $(id).value = val;
       });
     }
     $('grain').value = 0;
+    if (typeof saved.vignette === 'number') state.vignette = saved.vignette;
+    if (typeof saved.halation === 'number') state.halation = saved.halation;
     if (typeof saved.gridOn === 'boolean') {
       state.gridOn = saved.gridOn;
       $('grid').style.display = state.gridOn ? 'block' : 'none';
@@ -1701,6 +1801,8 @@ function restoreCameraPrefs(){
 
 $('reset').addEventListener('click', () => {
   Object.entries(defaults).forEach(([id, val]) => { if ($(id)) $(id).value = val; });
+  state.vignette = 0;
+  state.halation = 0;
   $('temperatureDrawer').value = 5500;
   $('tintDrawer').value = 0;
   $('awbBtn').classList.add('active');
@@ -2042,6 +2144,7 @@ async function takePhoto(){
     message.textContent = 'Applying your film look…';
     ctx.putImageData(cleanFrame, 0, 0);
     await processCanvasInTiles(canvas, currentSettings(), 7);
+    applyVignetteOverlay(canvas, state.vignette);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
 
@@ -2143,10 +2246,14 @@ function priorityDescription(p){
 }
 
 function renderLooksPanel(){
+  const allEntries = Object.entries(recipes).concat(state.customRecipe ? [['custom', state.customRecipe]] : []);
   openPanel('Looks / LUT Browser', `
-    <div class="eyebrow">FILM PROFILES · 08 LOOKS</div>
+    <div class="eyebrow">FILM PROFILES · ${String(allEntries.length).padStart(2, '0')} LOOKS</div>
     <div class="panel-option-grid" style="margin:10px 0">
-      ${Object.entries(recipes).map(([key, r]) => `<button type="button" class="panel-option ${state.recipe === key ? 'active' : ''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
+      ${allEntries.map(([key, r]) => `<button type="button" class="panel-option ${state.recipe === key ? 'active' : ''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
+    </div>
+    <div class="panel-actions">
+      <button type="button" id="saveCustomLookBtn">＋ SAVE CURRENT AS CUSTOM</button>
     </div>
     <div class="eyebrow" style="margin-top:16px">PROCESSING</div>
     <div class="panel-actions">
@@ -2166,6 +2273,7 @@ function renderLooksPanel(){
     </div>
   `);
   $('controlPanelBody').querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { selectRecipe(b.dataset.look); renderLooksPanel(); }));
+  $('saveCustomLookBtn').addEventListener('click', () => { saveCurrentAsCustomRecipe(); renderLooksPanel(); });
   $('processNatural').addEventListener('click', () => { state.processing = 'natural'; updatePreview(); renderLooksPanel(); });
   $('processStandard').addEventListener('click', () => { state.processing = 'standard'; updatePreview(); renderLooksPanel(); });
   $('importLutBtn').addEventListener('click', () => $('lutFile').click());
@@ -2314,7 +2422,7 @@ function renderOpticsPanel(){
   const caps = track?.getCapabilities?.() || {};
   const min = caps.zoom?.min ?? 1, max = caps.zoom?.max ?? 1;
   const presets = [['0.5×',0.5],['1×',1],['2×',2],['3×',3],['4×',4],['5×',5]].filter(x => x[1] >= min && x[1] <= max);
-  openPanel('Optics · Zoom', `
+  openPanel('Optics · Zoom & Character', `
     <div class="eyebrow">AVAILABLE CAMERA ZOOM</div>
     <div class="panel-option-grid" style="margin-top:10px">
       ${presets.length
@@ -2322,6 +2430,8 @@ function renderOpticsPanel(){
         : '<div class="panel-note">Start the camera to check zoom availability.</div>'}
     </div>
     ${panelRange('opticsZoom', 'Zoom', min, max, caps.zoom?.step ?? 0.1, Number($('zoom').value || min), '×')}
+    ${panelRange('opticsVignette', 'Optical vignette', 0, 100, 1, state.vignette, '%')}
+    ${panelRange('opticsHalation', 'Highlight halation', 0, 100, 1, state.halation, '%')}
   `);
   $('controlPanelBody').querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', async () => {
     $('zoom').value = b.dataset.zoom;
@@ -2333,6 +2443,8 @@ function renderOpticsPanel(){
     $('zoomValue').textContent = v.toFixed(1) + '×';
     await applyTrackConstraint('zoom', v);
   }, '×');
+  bindPanelRange('opticsVignette', v => { state.vignette = v; updatePreview(); }, '%');
+  bindPanelRange('opticsHalation', v => { state.halation = v; updatePreview(); }, '%');
 }
 
 function toggleZen(force){
@@ -2453,12 +2565,14 @@ $('photoImportFile').addEventListener('change', async e => {
 
     ctx.putImageData(cleanFrame, 0, 0);
     await processCanvasInTiles(canvas, currentSettings(), 7);
+    applyVignetteOverlay(canvas, state.vignette);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
 
     state.photoNumber++;
     try { localStorage.setItem('aomsamutPhotoNumber', String(state.photoNumber)); } catch (err) {}
     const n = String(state.photoNumber).padStart(3, '0');
+    const megapixels = (framedCanvas.width * framedCanvas.height / 1000000).toFixed(1);
     await storePhoto({
       filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
       originalName: 'AOMSAMUT-ORIGINAL-' + n + '.jpg',
@@ -2470,11 +2584,12 @@ $('photoImportFile').addEventListener('change', async e => {
       aspect: state.aspect,
       pixelWidth: framedCanvas.width,
       pixelHeight: framedCanvas.height,
+      megapixels: Number(megapixels),
       captureSource: 'imported-photo',
       lutName: state.lutName
     });
     await renderGallery();
-    message.textContent = 'Imported photo processed with ' + (recipes[state.recipe]?.name || state.recipe) + ' and saved to Film Roll.';
+    message.textContent = 'Imported photo processed with ' + (getRecipeEntry(state.recipe)?.name || state.recipe) + ' and saved to Film Roll.';
   } catch (err) {
     console.error(err);
     message.textContent = err?.message || 'Could not process imported photo.';
