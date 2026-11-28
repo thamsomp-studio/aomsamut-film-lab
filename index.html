@@ -1,1513 +1,2155 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#171817">
+<meta name="theme-color" content="#0b0b0c">
 <title>AOMSAMUT FILM LAB · Camera Edition</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="AOMSAMUT FILM LAB">
 <meta name="description" content="A film-inspired digital camera by AOMSAMUT. Capture, edit and keep your photographs.">
 <style>
-:root{--bg:#171817;--cream:#f5efe2;--orange:#f26a35;--panel:#222320}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;min-height:100vh}
-.app{max-width:620px;margin:auto;padding:0 18px calc(25px + env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 2px 12px}
-.brand{font-size:17px;letter-spacing:3px;font-weight:750}
-.brand span{color:var(--orange)}
-.subbrand{font-size:9px;letter-spacing:2px;color:#999;margin-top:5px}
-.status{font-size:9px;letter-spacing:1.5px;color:#aaa}
-.viewfinder{position:relative;width:min(100%, calc(49svh * .75));height:49svh;max-height:490px;min-height:260px;aspect-ratio:3/4;background:#292b28;border-radius:5px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin:0 auto}
-#video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#previewCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
-#placeholder{text-align:center;padding:25px;color:#aaa}
-#placeholder .symbol{font-size:45px;margin-bottom:15px}
-#placeholder p{font-size:12px;line-height:1.7}
-.grid{position:absolute;inset:0;pointer-events:none;opacity:.2;background:linear-gradient(90deg,transparent 33.2%,#fff 33.33%,transparent 33.5%,transparent 66.5%,#fff 66.66%,transparent 66.8%),linear-gradient(0deg,transparent 33.2%,#fff 33.33%,transparent 33.5%,transparent 66.5%,#fff 66.66%,transparent 66.8%)}
-.viewlabel,.viewbottom{position:absolute;left:13px;right:13px;font-size:9px;letter-spacing:2px;text-shadow:0 1px 5px #000;pointer-events:none}
-.viewlabel{top:13px}
-.viewbottom{bottom:13px;display:flex;justify-content:space-between}
-#grainPreview{position:absolute;inset:0;pointer-events:none;opacity:.14;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}
-.eyebrow{font-size:10px;letter-spacing:2px;color:#aaa}
-.recipeName{font:26px Georgia,serif;margin-top:5px}
-.description{font-size:11px;color:#999;margin-top:5px}
-.recipes{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.recipe{border:1px solid #454641;background:var(--panel);color:#ddd;padding:12px 3px;border-radius:4px;min-height:63px;font-size:10px;letter-spacing:.3px}
-.recipe.active{border-color:var(--orange);color:var(--orange)}
-.recipe small{display:block;color:#888;font-size:8px;margin-top:5px}
-.panel{margin-top:22px;border-top:1px solid #393a36;padding-top:17px}
-.paneltop{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
-.reset{background:none;border:1px solid #555;color:#ccc;border-radius:20px;padding:6px 12px;font-size:10px}
-.control{display:grid;grid-template-columns:1fr 42px;gap:12px;align-items:center;margin:15px 0}
-.control label{font-size:11px;color:#ccc}
-.control output{text-align:right;font-size:10px;color:var(--orange);font-variant-numeric:tabular-nums}
-input[type=range]{grid-column:1/3;width:100%;accent-color:var(--orange);height:22px}
-.controls{display:flex;justify-content:space-between;align-items:center;margin:8px auto 0;max-width:440px}
-.tool{background:none;border:0;color:#ddd;font-size:10px;letter-spacing:1px;padding:10px 4px;line-height:1.5}
-.shutter{width:68px;height:68px;border-radius:50%;background:var(--orange);border:5px solid #f6d3bd;box-shadow:0 0 0 5px #ffffff20}
-.shutter:active{transform:scale(.94)}
-#message{text-align:center;font-size:10px;color:#aaa;min-height:32px;padding-top:15px;line-height:1.5}
-.gallery{margin-top:18px;border-top:1px solid #383a35;padding-top:16px}
-#photos{display:flex;gap:9px;overflow-x:auto;padding:12px 0}
-.photoitem{flex:0 0 104px;min-width:0}
-.photoitem img{width:104px;height:132px;object-fit:cover;border-radius:3px;display:block;background:#292b28}
-.photoitem button{display:block;width:100%;background:none;border:0;color:#aaa;font-size:9px;padding:7px 0;letter-spacing:.5px}
-.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.photo-actions button{border:1px solid #454641;border-radius:3px;padding:7px 2px;font-size:8px}
-.photo-actions .film-save{color:var(--orange);border-color:#8b4a31}
-#galleryEmpty{font-size:11px;color:#777;padding:8px 0}
-.modal{position:fixed;inset:0;z-index:20;background:#101110f5;display:none;flex-direction:column;align-items:center;justify-content:center;padding:22px;}
-.modal.open{display:flex}
-.modal img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:4px}
-.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:14px 0}
-.modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.modal-actions button{background:#252622;border:1px solid #555;color:#eee;padding:12px 16px;border-radius:4px;font-size:10px;letter-spacing:.7px}
-.modal-actions .primary{background:var(--orange);border-color:var(--orange);color:white}
-.modal-close{position:absolute;right:20px;top:calc(18px + env(safe-area-inset-top));background:none;border:1px solid #666;color:#fff;border-radius:50%;width:38px;height:38px;font-size:20px}
-.camera-panel{margin-top:20px;border-top:1px solid #393a36;padding-top:17px}
-.camera-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
-.camera-tools button,.timer-select{background:#242521;border:1px solid #484943;color:#eee;border-radius:4px;padding:12px 6px;font-size:9px;letter-spacing:1px;min-height:42px}
-.camera-tools button.active{border-color:var(--orange);color:var(--orange)}
-.camera-tools button:disabled{opacity:.35}
-.camera-control{display:grid;grid-template-columns:82px 1fr 38px;gap:9px;align-items:center;margin:13px 0}
-.camera-control label{font-size:10px;color:#bbb}.camera-control output{font-size:10px;text-align:right;color:var(--orange)}
-.camera-control input{width:100%;accent-color:var(--orange);min-width:0}
-.camera-note{font-size:9px;color:#777;line-height:1.5;margin-top:10px}
-.viewfinder.focus-pulse:after{content:"";position:absolute;left:var(--focus-x,50%);top:var(--focus-y,50%);width:46px;height:46px;border:1px solid #fff;transform:translate(-50%,-50%);animation:focusfade 1s ease-out forwards;pointer-events:none}
-@keyframes focusfade{0%{opacity:1;transform:translate(-50%,-50%) scale(.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
-.photoitem .photo-date{font-size:8px;color:#777;text-align:center;padding-top:3px}
-.footer{text-align:center;padding:24px 0 5px;color:#777;font-size:9px;letter-spacing:2px}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-#canvas{display:none}
-@media(max-width:380px){.app{padding-left:12px;padding-right:12px}.recipe{font-size:9px}.recipeName{font-size:23px}}
-/* Camera-first layout: keep the viewfinder and shutter in sight while browsing. */
-.camera-stage{position:sticky;top:0;z-index:12;background:var(--bg);padding-bottom:8px;border-bottom:1px solid #292a27}
-header .status{margin-left:auto;margin-right:12px}
-#settingsOpen{background:#252622;border:1px solid #555;color:var(--cream);border-radius:22px;padding:9px 13px;font-size:9px;letter-spacing:1.2px;white-space:nowrap}
-#settingsOpen:active,.camera-tools button:active,.tool:active{opacity:.7}
-.sectionhead{margin:17px 0 10px}
-.settings-backdrop{position:fixed;inset:0;background:#000a;z-index:29;display:none;opacity:0;transition:opacity .2s}
-.settings-backdrop.open{display:block;opacity:1}
-.settings-drawer{position:fixed;z-index:30;left:0;right:0;bottom:0;max-height:82svh;overflow:auto;background:#1b1c1a;border:1px solid #484943;border-bottom:0;border-radius:18px 18px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease;overscroll-behavior:contain}
-.settings-drawer.open{transform:translateY(0)}
-.drawer-handle{width:42px;height:4px;border-radius:8px;background:#65665f;margin:0 auto 14px}
-.drawer-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.drawer-heading strong{font-size:12px;letter-spacing:2px;font-weight:600}
-#settingsClose{border:1px solid #555;background:#292a27;color:#eee;border-radius:50%;width:34px;height:34px;font-size:20px}
-.settings-drawer .panel,.settings-drawer .camera-panel{margin-top:15px}
-.settings-drawer .control{margin:13px 0}
-.settings-drawer input[type=range]{min-height:30px}
-body.drawer-open{overflow:hidden}
-@media(max-height:700px){.viewfinder{height:42svh;width:min(100%,calc(42svh * .75));min-height:220px}.shutter{width:58px;height:58px}}
-@media(max-width:380px){.app{padding-left:12px;padding-right:12px}.recipe{font-size:9px}.recipeName{font-size:23px}}
-
-
-/* ===== AOMSAMUT FILM LAB · camera-inspired interface refresh ===== */
-:root{--bg:#101010;--cream:#f4f1e9;--orange:#f26a35;--panel:#202022;--line:#373739}
+:root{
+  --bg:#0b0b0c;
+  --surface:#171719;
+  --panel:#202022;
+  --line:#343438;
+  --cream:#f2f2f0;
+  --muted:#8f8f95;
+  --orange:#e84b2e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);color-scheme:dark}
-body{background:#101010;color:var(--cream);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
-.app{max-width:620px;padding:0 0 calc(18px + env(safe-area-inset-bottom))}
-.camera-stage{position:relative;top:auto;background:#101010;padding:0;border:0}
-header{min-height:58px;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;gap:10px;display:grid;grid-template-columns:1fr auto auto}
-.brand{font-size:13px;letter-spacing:2px;font-weight:700;white-space:nowrap}
-.subbrand{font-size:8px;letter-spacing:2px;margin-top:3px}
-.status{font-size:8px;letter-spacing:1.2px;text-align:center;white-space:nowrap}
-#settingsOpen{border:0;border-radius:22px;background:#242426;color:#eee;padding:10px 13px;font-size:9px;letter-spacing:1px}
-.viewfinder{width:100%;height:min(66svh,760px);min-height:340px;max-height:none;aspect-ratio:3/4;margin:0 auto;border-radius:13px;background:#252525;overflow:hidden}
-#video{display:none}
-#previewCanvas{display:none;object-fit:cover}
-#placeholder{max-width:270px}
-#placeholder .symbol{font-size:52px}
-#placeholder p{font-size:11px}
-.grid{opacity:.34}
-.viewlabel{top:16px;left:16px;font-size:9px;letter-spacing:2.5px}
-.viewbottom{left:16px;right:16px;bottom:16px;font-size:9px}
-.controls{max-width:none;margin:10px 0 0;padding:0 18px;min-height:78px;display:grid;grid-template-columns:1fr 94px 1fr;align-items:center;gap:12px}
-.tool{color:#eee;font-size:9px;letter-spacing:1.4px;padding:12px 4px}
-#start{text-align:left}
-#flip{text-align:right}
-.shutter{width:78px;height:78px;justify-self:center;background:#e8e8e8;border:5px solid #f7f7f7;box-shadow:0 0 0 6px #ffffff20}
-.shutter:active{transform:scale(.95)}
-.sectionhead{margin:14px 16px 9px;padding-top:13px;border-top:1px solid var(--line)}
-.eyebrow{font-size:9px;letter-spacing:2px;color:#aaa}
-.recipeName{font-size:20px;margin-top:3px}
-.description{font-size:9px;color:#929292;margin-top:3px}
-#recipeCount{font-size:8px}
-.recipes{display:flex;gap:7px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}
-.recipes::-webkit-scrollbar,#photos::-webkit-scrollbar{display:none}
-.recipe{flex:0 0 94px;min-height:48px;padding:8px 5px;border-radius:8px;background:#202022;border:1px solid #414143;font-size:9px}
-.recipe small{font-size:7px;margin-top:3px}
-#message{min-height:0;padding:8px 16px 0;font-size:9px}
-.gallery{margin:10px 16px 0;padding-top:13px;border-top:1px solid var(--line)}
-.gallery>.description{display:none}
-.gallery>.eyebrow{display:flex;justify-content:space-between;align-items:center}
-.gallery>.eyebrow:after{content:"VIEW ALL  →";color:var(--orange);font-size:8px;letter-spacing:1px}
-#photos{gap:8px;padding:10px 0 4px;overflow-x:auto}
-.photoitem{flex:0 0 74px;width:74px}
-.photoitem img{width:74px;height:92px;object-fit:cover;border-radius:7px;background:#262626}
-.photoitem .photo-date{font-size:7px;padding-top:4px;color:#888}
-.photo-actions{display:none}
-#galleryEmpty{font-size:9px;color:#777;padding:8px 0}
-.footer{padding:16px 0 4px;font-size:8px}
-.settings-drawer{max-height:84svh;padding:10px 18px calc(22px + env(safe-area-inset-bottom));background:#1a1a1b}
-.settings-drawer .panel,.settings-drawer .camera-panel{margin-top:12px}
-.settings-drawer .control{margin:10px 0}
-.camera-tools button,.timer-select{border-radius:8px}
-.modal{padding:18px}
-.modal img{max-height:67svh}
-.modal-actions button{border-radius:22px}
-@media(min-width:621px){.app{padding-left:0;padding-right:0}.viewfinder{height:min(66svh,760px);width:min(100%,570px)}.controls{max-width:570px;margin:10px auto 0}}
-@media(max-height:700px){.viewfinder{height:55svh;min-height:270px}.shutter{width:64px;height:64px}.controls{min-height:68px}}
-@media(max-width:380px){header{padding-left:12px;padding-right:12px}.brand{font-size:11px;letter-spacing:1.6px}#settingsOpen{padding:9px 10px;font-size:8px}.viewfinder{height:61svh;min-height:290px}.controls{padding:0 13px;grid-template-columns:1fr 82px 1fr}.shutter{width:68px;height:68px}}
-.photoitem img{cursor:pointer}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--cream);
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  min-height:100vh;
+}
+body.drawer-open{overflow:hidden}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
 
+.app{
+  width:100%;
+  max-width:720px;
+  margin:0 auto;
+  padding:0 14px calc(22px + env(safe-area-inset-bottom));
+}
 
-/* V2: manual-camera-inspired controls, with browser-supported functions only */
-:root{--bg:#0d0d0e;--panel:#242426;--line:#3a3a3d;--orange:#e94b2e;--cream:#f4f2ed}
-body{background:#0d0d0e}
-header{grid-template-columns:1fr auto auto;min-height:54px;padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:8px}
-.brand{font-size:12px;letter-spacing:2px}.subbrand{font-size:8px;letter-spacing:1.5px}
-#settingsOpen{font-size:9px;padding:10px 13px;border-radius:24px;background:#202022;border:1px solid #444}
-.viewfinder{width:100%;height:min(61svh,740px);min-height:330px;border-radius:12px;background:#202022}
-.viewlabel{font-size:8px;letter-spacing:2px}.viewbottom{font-size:8px;letter-spacing:1.5px}
-.finder-tools{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;z-index:4}
-.finder-tools button{border:1px solid #ffffff38;background:#10101099;color:#fff;border-radius:18px;padding:10px 9px;font-size:8px;letter-spacing:.8px;min-width:64px;backdrop-filter:blur(8px)}
-.finder-tools button.active{color:#fff;border-color:#ffffff80}.finder-tools button:disabled{opacity:.38}
-.wb-strip{padding:10px 14px 2px;background:#101011}
-.wb-heading{display:flex;justify-content:space-between;align-items:center;color:#aaa;font-size:8px;letter-spacing:1.8px;margin-bottom:7px}
-.wb-heading button{background:#252527;border:1px solid #444;color:#aaa;border-radius:18px;padding:6px 11px;font-size:8px;letter-spacing:1px}
-.wb-heading button.active{color:#fff;border-color:var(--orange)}
-.wb-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.wb-control{display:flex;flex-direction:column;gap:3px;min-width:0;background:#1c1c1e;border:1px solid #343437;border-radius:10px;padding:8px 10px}
-.wb-control span{font-size:8px;color:#999;letter-spacing:1.5px;text-align:center}
-.wb-control output{font-size:14px;color:#f3f1ed;text-align:center;font-variant-numeric:tabular-nums}
-.wb-control input{width:100%;height:18px;accent-color:var(--orange);margin:1px 0 0}
-.controls{margin:8px 0 0;min-height:78px;padding:0 16px;grid-template-columns:1fr 88px 1fr}
-.tool{font-size:8px;letter-spacing:1.2px}.shutter{width:76px;height:76px;background:#dedede;border:5px solid #f8f8f8;box-shadow:0 0 0 6px #ffffff1a}
-.sectionhead{margin:10px 16px 8px;padding-top:10px}
-.recipeName{font-size:18px}.description{font-size:9px}
-.recipes{padding:0 16px 8px;gap:6px}.recipe{flex-basis:88px;min-height:44px;border-radius:8px}
-.gallery{margin:8px 16px 0;padding-top:10px}.gallery-heading{display:flex;align-items:center;justify-content:space-between}.gallery-heading button{background:none;border:0;color:var(--orange);font-size:8px;letter-spacing:1px;padding:5px 0}.gallery.expanded #photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.gallery.expanded .photoitem{width:auto;min-width:0}.gallery.expanded .photoitem img{width:100%;height:auto;aspect-ratio:3/4}
-#photos{padding:8px 0 3px}.photoitem{flex-basis:66px;width:66px}.photoitem img{width:66px;height:82px;border-radius:6px}
-.settings-drawer{background:#19191b;border-color:#38383a;max-height:86svh;padding-left:18px;padding-right:18px}
-.settings-drawer .panel,.settings-drawer .camera-panel{border-color:#38383a}
-.settings-drawer .control{grid-template-columns:1fr 58px;gap:8px;margin:10px 0}
-.settings-drawer .control label{font-size:11px}.settings-drawer .control output{font-size:10px}
-.camera-tools button,.timer-select{border-radius:8px;min-height:42px}
-.camera-note{font-size:10px;line-height:1.6}
-#message{padding:7px 14px 0;font-size:9px;min-height:18px}
-@media(max-height:740px){.viewfinder{height:52svh;min-height:260px}.shutter{width:64px;height:64px}.controls{min-height:68px}}
-@media(max-width:380px){.viewfinder{height:55svh;min-height:270px}.wb-control{padding:7px}.wb-control output{font-size:12px}.controls{grid-template-columns:1fr 78px 1fr;padding:0 12px}.shutter{width:66px;height:66px}}
-
-
-/* ===== V3 · Reference-led physical camera interface ===== */
-:root{--bg:#0b0b0c;--cream:#f1f1ef;--orange:#e84b2e;--panel:#202022;--line:#39393c}
-body{background:#0b0b0c;color:#f2f2f0}
-.app{max-width:620px;padding:0 12px calc(22px + env(safe-area-inset-bottom))}
-.camera-stage{position:relative}
-.camera-topbar{position:relative;z-index:3;display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:8px;padding:calc(9px + env(safe-area-inset-top)) 12px 12px;margin:0 0 8px;border:1px solid #37373a;border-radius:36px;background:linear-gradient(180deg,#242426,#111112);box-shadow:0 8px 28px #0007}
-.round-control{width:42px;height:42px;border-radius:50%;border:1px solid #454549;background:#1d1d1f;color:#eee;font-size:20px}
+/* Top bar */
+.camera-stage{width:100%}
+.camera-topbar{
+  position:relative;
+  z-index:3;
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  padding:calc(9px + env(safe-area-inset-top)) 14px 11px;
+  margin:0 0 8px;
+  border:1px solid #37373a;
+  border-radius:36px;
+  background:linear-gradient(180deg,#242426,#111112);
+  box-shadow:0 8px 28px #0007;
+}
+.round-control{
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  border:1px solid #454549;
+  background:#1d1d1f;
+  color:var(--cream);
+  font-size:20px;
+  display:grid;
+  place-items:center;
+}
 .top-readout{text-align:center;min-width:0}
-.top-readout .brand{font-size:12px;letter-spacing:2px}
-.top-readout .subbrand{font-size:8px;letter-spacing:1.5px;margin-top:3px}
-.top-actions{display:flex;align-items:center;gap:8px}
-.top-actions .status{font-size:7px;max-width:62px;text-align:right;line-height:1.3}
-#settingsOpen{border:0;background:none;color:#eee;font-size:24px;padding:4px 2px}
-.viewfinder{width:100%;height:auto;max-height:min(62svh,720px);min-height:0;aspect-ratio:3/4;border-radius:13px;background:#171719}
+.brand{
+  font-size:clamp(10px,2.4vw,13px);
+  letter-spacing:clamp(1px,.35vw,2px);
+  font-weight:700;
+  white-space:nowrap;
+}
+.brand span{color:var(--orange)}
+.subbrand{
+  font-size:8px;
+  letter-spacing:1.4px;
+  color:#999;
+  margin-top:3px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.top-actions{display:flex;align-items:center;gap:8px;min-width:0}
+.status{
+  font-size:7px;
+  letter-spacing:1px;
+  color:#aaa;
+  max-width:72px;
+  text-align:right;
+  line-height:1.3;
+}
+#settingsOpen{
+  border:0;
+  background:none;
+  color:var(--cream);
+  font-size:24px;
+  padding:4px 2px;
+  line-height:1;
+}
+
+/* Viewfinder */
+.viewfinder{
+  position:relative;
+  width:100%;
+  aspect-ratio:3/4;
+  max-height:min(62svh,720px);
+  margin:0 auto;
+  border-radius:14px;
+  background:var(--surface);
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
 #video{display:none}
-#previewCanvas{display:none}
-.viewlabel{top:13px;display:flex;justify-content:space-between;gap:8px}
-.viewbottom{bottom:12px;font-size:8px}
-.finder-tools{position:absolute;right:10px;top:44%;display:flex;flex-direction:column;gap:7px}
-.finder-tools button{width:36px;height:36px;border-radius:50%;border:1px solid #ffffff30;background:#0008;color:#fff;font-size:16px;backdrop-filter:blur(10px)}
+#previewCanvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  display:none;
+}
+#placeholder{text-align:center;padding:25px;color:#aaa;max-width:270px;z-index:1}
+#placeholder .symbol{font-size:52px;margin-bottom:14px}
+#placeholder .title{letter-spacing:3px;font-size:11px;color:var(--cream)}
+#placeholder p{font-size:11px;line-height:1.7;margin:8px 0 0}
+.grid{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.34;
+  z-index:2;
+  background:
+    linear-gradient(90deg,transparent 33.2%,#fff 33.33%,transparent 33.5%,transparent 66.5%,#fff 66.66%,transparent 66.8%),
+    linear-gradient(0deg,transparent 33.2%,#fff 33.33%,transparent 33.5%,transparent 66.5%,#fff 66.66%,transparent 66.8%);
+}
+#grainPreview{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:0;
+  z-index:2;
+  mix-blend-mode:soft-light;
+}
+.viewlabel,.viewbottom{
+  position:absolute;
+  left:14px;
+  right:14px;
+  z-index:3;
+  font-size:8px;
+  letter-spacing:1.8px;
+  text-shadow:0 1px 5px #000;
+  pointer-events:none;
+}
+.viewlabel{top:14px;display:flex;justify-content:space-between;gap:8px}
+.viewbottom{bottom:12px;display:flex;justify-content:space-between;gap:8px;letter-spacing:1.5px}
+
+.finder-tools{
+  position:absolute;
+  right:10px;
+  top:44%;
+  transform:translateY(-50%);
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  z-index:4;
+}
+.finder-tools button{
+  width:36px;
+  height:36px;
+  border-radius:50%;
+  border:1px solid #ffffff30;
+  background:#00000088;
+  color:#fff;
+  font-size:16px;
+  backdrop-filter:blur(10px);
+  display:grid;
+  place-items:center;
+}
 .finder-tools button.active{color:var(--orange);border-color:var(--orange)}
-.quick-actions{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;pointer-events:none}
-.quick-actions button{pointer-events:auto;background:#0008;border:1px solid #ffffff25;border-radius:8px;padding:8px 12px;color:#fff;font-size:9px;letter-spacing:1px}
-.reticle{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border:1px solid #ffffff70;border-radius:50%;pointer-events:none;opacity:.0}
+.finder-tools button:disabled{opacity:.38}
+
+.reticle{
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:48px;
+  height:48px;
+  transform:translate(-50%,-50%);
+  border:1px solid #ffffff70;
+  border-radius:50%;
+  pointer-events:none;
+  opacity:0;
+  z-index:3;
+  transition:opacity .15s;
+}
 .viewfinder.show-reticle .reticle{opacity:1}
-.camera-readouts{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 2px 5px}
-.readout-button{border:1px solid #303034;background:#171719;border-radius:8px;padding:7px 2px;color:#eee;min-width:0}
-.readout-value{display:block;font-size:14px;font-variant-numeric:tabular-nums}
-.readout-button small{display:block;font-size:7px;letter-spacing:1.5px;color:#888;margin-top:2px}
-.wb-strip{margin:8px 2px 0;padding:8px 0 0;border-top:1px solid #29292c}
-.wb-heading{display:flex;justify-content:space-between;align-items:center;font-size:8px;letter-spacing:1.5px;color:#aaa}
-.wb-heading button{border:0;background:none;color:var(--orange);font-size:8px;letter-spacing:1px}
-.wb-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
-.wb-control{background:#171719;border:1px solid #303034;border-radius:9px;padding:7px 9px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px}
-.wb-control span{font-size:8px;letter-spacing:1.5px;color:#aaa}
-.wb-control output{font-size:10px;color:#eee}
-.wb-control input{grid-column:1/3;width:100%;height:15px;accent-color:var(--orange)}
-.controls{display:grid;grid-template-columns:1fr 82px 1fr;align-items:center;gap:8px;margin:8px 2px 7px;max-width:none}
-.tool{font-size:8px;letter-spacing:1px;padding:10px 2px}
+
+.quick-actions{
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:32px;
+  display:flex;
+  justify-content:space-between;
+  pointer-events:none;
+  z-index:4;
+}
+.quick-actions button{
+  pointer-events:auto;
+  background:#00000088;
+  border:1px solid #ffffff25;
+  border-radius:8px;
+  padding:7px 11px;
+  color:#fff;
+  font-size:9px;
+  letter-spacing:1px;
+}
+
+.viewfinder.focus-pulse:after{
+  content:"";
+  position:absolute;
+  left:var(--focus-x,50%);
+  top:var(--focus-y,50%);
+  width:46px;
+  height:46px;
+  border:1px solid #fff;
+  transform:translate(-50%,-50%);
+  animation:focusfade 1s ease-out forwards;
+  pointer-events:none;
+  z-index:4;
+}
+@keyframes focusfade{
+  0%{opacity:1;transform:translate(-50%,-50%) scale(.8)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}
+}
+
+/* Primary shutter row */
+.controls{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  margin:8px 2px 8px;
+  min-height:82px;
+  padding:0 8px;
+}
+.tool{
+  background:none;
+  border:0;
+  color:#eee;
+  font-size:8.5px;
+  letter-spacing:1.1px;
+  line-height:1.5;
+  padding:10px 4px;
+}
 #start{text-align:left}
 #flip{text-align:right}
-.shutter{width:72px;height:72px;justify-self:center;background:#d9d9d9;border:5px solid #f4f4f4;box-shadow:0 0 0 6px #ffffff18}
-.action-plate{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 8px 9px;background:#171719;border:1px solid #333337;border-radius:20px 20px 10px 10px;box-shadow:0 -5px 18px #0005}
-.action-plate button{min-height:48px;background:#0c0c0d;border:1px solid #38383c;border-radius:11px;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.shutter{
+  width:76px;
+  height:76px;
+  justify-self:center;
+  border-radius:50%;
+  background:#dcdcdc;
+  border:5px solid #f6f6f6;
+  box-shadow:0 0 0 6px #ffffff1a;
+}
+.shutter:active{transform:scale(.95)}
+
+/* Exposure readouts */
+.camera-readouts{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin:8px 2px;
+}
+.readout-button{
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:10px;
+  min-height:64px;
+  padding:9px 4px;
+  color:var(--cream);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.readout-value{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.readout-button small{display:block;font-size:7.5px;letter-spacing:1.5px;color:#888;margin-top:3px}
+
+/* White balance strip */
+.wb-strip{
+  margin:8px 2px 0;
+  padding:10px 0 2px;
+  border-top:1px solid #29292c;
+}
+.wb-heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:8.5px;
+  letter-spacing:1.5px;
+  color:#aaa;
+  margin-bottom:8px;
+}
+.wb-heading button{
+  border:0;
+  background:none;
+  color:var(--orange);
+  font-size:8.5px;
+  letter-spacing:1px;
+  padding:0;
+}
+.wb-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wb-control{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  min-height:74px;
+  padding:9px 11px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:4px;
+}
+.wb-control span{font-size:8px;letter-spacing:1.5px;color:#aaa}
+.wb-control output{font-size:11px;color:var(--cream);font-variant-numeric:tabular-nums}
+.wb-control input{grid-column:1/3;width:100%;height:18px;accent-color:var(--orange);margin:0}
+
+/* Action plate */
+.action-plate{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:7px;
+  margin-top:10px;
+  padding:11px 9px 10px;
+  background:var(--surface);
+  border:1px solid #333337;
+  border-radius:20px 20px 12px 12px;
+  box-shadow:0 -5px 18px #0005;
+}
+.action-plate button{
+  min-height:58px;
+  background:#0c0c0d;
+  border:1px solid #38383c;
+  border-radius:12px;
+  color:var(--cream);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
 .action-plate button:active,.action-plate button.active{border-color:var(--orange);color:var(--orange)}
-.plate-icon{font-size:17px;line-height:1}
-.priority-letter{width:23px;height:23px;border-radius:50%;background:#e7e7e7;color:#111;display:grid;place-items:center;font-weight:700;font-size:13px}
-.action-plate small{font-size:7px;letter-spacing:1px;color:#aaa}
-.exposure-wheel{grid-column:3;grid-row:1;min-height:48px;border-radius:50%;border:2px solid #bbb;background:#1e1e20;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.plate-icon{font-size:18px;line-height:1}
+.priority-letter{
+  width:23px;
+  height:23px;
+  border-radius:50%;
+  background:#e7e7e7;
+  color:#111;
+  display:grid;
+  place-items:center;
+  font-weight:700;
+  font-size:13px;
+}
+.action-plate small{font-size:7.5px;letter-spacing:1px;color:#aaa}
+.exposure-wheel{
+  grid-column:3;
+  grid-row:1;
+  min-height:58px;
+  border-radius:50%;
+  border:2px solid #bbb;
+  background:#1e1e20;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  line-height:1.05;
+  padding:0;
+}
+.wheel-ticks{font-size:6px;letter-spacing:.5px;color:#888;line-height:1;margin-bottom:1px}
 .exposure-wheel b{font-size:9px}
 .exposure-wheel small{font-size:8px;color:var(--orange)}
 #commandBtn{grid-column:4;grid-row:1}
 #galleryBtn{grid-column:1;grid-row:2}
 #modesBtn{grid-column:2;grid-row:2}
 #flipQuick{grid-column:3;grid-row:2}
-.sectionhead{margin:17px 2px 9px}
-.recipeName{font-size:21px}
-.recipes{display:flex;overflow-x:auto;scrollbar-width:none;gap:7px;padding-bottom:3px}
-.recipes::-webkit-scrollbar{display:none}
-.recipe{flex:0 0 100px;min-height:49px;padding:8px 4px;border-radius:9px;font-size:8px}
-.recipe small{font-size:7px}
-.gallery{margin:15px 2px 0;padding-top:12px}
+
+/* Film simulation shelf */
+.sectionhead{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin:17px 2px 9px;
+  padding-top:13px;
+  border-top:1px solid var(--line);
+}
+.eyebrow{font-size:9px;letter-spacing:2px;color:#aaa}
+.recipeName{font:21px Georgia,serif;margin-top:3px}
+.description{font-size:9px;color:#929292;margin-top:3px}
+.recipes{
+  display:flex;
+  gap:7px;
+  overflow-x:auto;
+  padding-bottom:4px;
+  scrollbar-width:none;
+}
+.recipes::-webkit-scrollbar,#photos::-webkit-scrollbar{display:none}
+.recipe{
+  flex:0 0 100px;
+  min-height:49px;
+  border:1px solid #414143;
+  background:var(--panel);
+  color:#ddd;
+  padding:8px 5px;
+  border-radius:9px;
+  font-size:8.5px;
+  letter-spacing:.3px;
+}
+.recipe.active{border-color:var(--orange);color:var(--orange)}
+.recipe small{display:block;color:#888;font-size:7px;margin-top:3px}
+
+#message{
+  text-align:center;
+  font-size:9px;
+  color:#aaa;
+  min-height:18px;
+  padding:9px 8px 0;
+  line-height:1.5;
+}
+
+/* Gallery */
+.gallery{
+  margin:14px 2px 0;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.gallery-heading{display:flex;align-items:center;justify-content:space-between}
+#galleryExpand{
+  background:none;
+  border:0;
+  color:var(--orange);
+  font-size:8px;
+  letter-spacing:1px;
+  padding:5px 0;
+}
 .gallery .description{display:none}
-#photos{gap:7px;padding:9px 0}
-.photoitem{flex:0 0 66px;width:66px}
-.photoitem img{width:66px;height:82px;border-radius:7px}
-.photoitem .photo-date{font-size:7px}
-.photo-actions{display:none}
-.footer{font-size:8px}
-.settings-drawer{background:#111113;padding:10px 16px calc(24px + env(safe-area-inset-bottom));max-height:90svh}
+#photos{display:flex;gap:7px;overflow-x:auto;padding:9px 0}
+.gallery.expanded #photos{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  overflow:visible;
+}
+.photoitem{flex:0 0 66px;width:66px;min-width:0}
+.gallery.expanded .photoitem{width:auto}
+.photoitem img{
+  width:66px;
+  height:82px;
+  object-fit:cover;
+  border-radius:7px;
+  display:block;
+  background:#262626;
+  cursor:pointer;
+}
+.gallery.expanded .photoitem img{width:100%;height:auto;aspect-ratio:3/4}
+.photoitem .photo-date{font-size:7px;color:#888;text-align:center;padding-top:3px}
+#galleryEmpty{font-size:9px;color:#777;padding:8px 0}
+
+.footer{text-align:center;padding:18px 0 4px;color:#777;font-size:8px;letter-spacing:2px}
+#canvas{display:none}
+
+/* Photo viewer modal */
+.modal{
+  position:fixed;
+  inset:0;
+  z-index:50;
+  background:#101110f5;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:22px;
+}
+.modal.open{display:flex}
+.modal img{max-width:100%;max-height:67svh;object-fit:contain;border-radius:4px}
+.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:14px 0}
+.modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.modal-actions button{
+  background:#252622;
+  border:1px solid #555;
+  color:#eee;
+  padding:11px 16px;
+  border-radius:22px;
+  font-size:10px;
+  letter-spacing:.7px;
+}
+.modal-actions .primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.modal-close{
+  position:absolute;
+  right:20px;
+  top:calc(18px + env(safe-area-inset-top));
+  background:none;
+  border:1px solid #666;
+  color:#fff;
+  border-radius:50%;
+  width:38px;
+  height:38px;
+  font-size:20px;
+}
+
+/* Settings drawer */
+.settings-backdrop{
+  position:fixed;
+  inset:0;
+  background:#000a;
+  z-index:29;
+  display:none;
+  opacity:0;
+  transition:opacity .2s;
+}
+.settings-backdrop.open{display:block;opacity:1}
+.settings-drawer{
+  position:fixed;
+  z-index:30;
+  left:0;
+  right:0;
+  bottom:0;
+  max-height:90svh;
+  overflow:auto;
+  background:#111113;
+  border:1px solid #38383a;
+  border-bottom:0;
+  border-radius:18px 18px 0 0;
+  padding:10px 16px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(105%);
+  transition:transform .25s ease;
+  overscroll-behavior:contain;
+}
+.settings-drawer.open{transform:translateY(0)}
+.drawer-handle{width:42px;height:4px;border-radius:8px;background:#65665f;margin:0 auto 14px}
+.drawer-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.drawer-heading strong{font-size:12px;letter-spacing:2px;font-weight:600}
+#settingsClose{
+  border:1px solid #555;
+  background:#292a27;
+  color:#eee;
+  border-radius:50%;
+  width:34px;
+  height:34px;
+  font-size:20px;
+}
 .settings-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
-.settings-nav button{border:1px solid #38383c;background:#202022;color:#ddd;border-radius:7px;padding:9px 2px;font-size:8px;letter-spacing:.7px}
+.settings-nav button{
+  border:1px solid #38383c;
+  background:#202022;
+  color:#ddd;
+  border-radius:7px;
+  padding:9px 2px;
+  font-size:8px;
+  letter-spacing:.7px;
+}
 .settings-nav button:active{border-color:var(--orange);color:var(--orange)}
-.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #333}
+.panel,.camera-panel{margin-top:14px;border-top:1px solid #38383a;padding-top:14px}
+.paneltop{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.reset{
+  background:none;
+  border:1px solid #555;
+  color:#ccc;
+  border-radius:20px;
+  padding:6px 12px;
+  font-size:10px;
+}
+.control{display:grid;grid-template-columns:1fr 58px;gap:8px 12px;align-items:center;margin:11px 0}
+.control label{font-size:11px;color:#ccc}
+.control output{text-align:right;font-size:10px;color:var(--orange);font-variant-numeric:tabular-nums}
+.control input[type=range]{grid-column:1/3;width:100%;accent-color:var(--orange);min-height:28px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #2b2b2e}
 .setting-row label{font-size:11px;color:#ddd}
-.setting-row output{font-size:10px;color:#aaa;text-align:right}
-.setting-row select{max-width:58%;background:#252528;color:#eee;border:1px solid #45454a;border-radius:7px;padding:8px;font-size:9px}
+.setting-row output{font-size:10px;color:#aaa;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.setting-row select{
+  max-width:58%;
+  background:#252528;
+  color:#eee;
+  border:1px solid #45454a;
+  border-radius:7px;
+  padding:8px;
+  font-size:9px;
+}
 .setting-row input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange)}
-.capability-note{font-size:9px;line-height:1.55;color:#85858a}
-.control-panel{position:fixed;z-index:90;left:0;right:0;bottom:0;max-height:82svh;overflow:auto;background:#171719;border:1px solid #3b3b40;border-radius:22px 22px 0 0;padding:13px 17px calc(24px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .25s ease;box-shadow:0 -14px 40px #0009}
+.capability-note{font-size:9px;line-height:1.55;color:#85858a;margin-top:10px}
+.camera-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.camera-tools button{
+  background:#242521;
+  border:1px solid #484943;
+  color:#eee;
+  border-radius:8px;
+  padding:11px 6px;
+  font-size:9px;
+  letter-spacing:.9px;
+  min-height:42px;
+}
+.camera-tools button.active{border-color:var(--orange);color:var(--orange)}
+.camera-tools button:disabled{opacity:.35}
+.camera-control{display:grid;grid-template-columns:82px 1fr 44px;gap:9px;align-items:center;margin:12px 0}
+.camera-control label{font-size:10px;color:#bbb}
+.camera-control output{font-size:10px;text-align:right;color:var(--orange);font-variant-numeric:tabular-nums}
+.camera-control input{width:100%;accent-color:var(--orange);min-width:0}
+.camera-note{font-size:10px;color:#777;line-height:1.6;margin-top:10px}
+
+/* Quick control modal sheet */
+.control-panel{
+  position:fixed;
+  z-index:90;
+  left:0;
+  right:0;
+  bottom:0;
+  max-height:82svh;
+  overflow:auto;
+  background:#171719;
+  border:1px solid #3b3b40;
+  border-radius:22px 22px 0 0;
+  padding:13px 17px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(110%);
+  transition:transform .25s ease;
+  box-shadow:0 -14px 40px #0009;
+}
 .control-panel.open{transform:translateY(0)}
-.control-panel-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #38383c}
-.control-panel-head button{background:none;border:0;color:#eee;font-size:25px}
+.control-panel-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding-bottom:10px;
+  border-bottom:1px solid #38383c;
+}
+.control-panel-head button{background:none;border:0;color:#eee;font-size:25px;line-height:1}
 .control-panel-body{padding-top:12px}
-.panel-scrim{position:fixed;inset:0;z-index:89;background:#0009;opacity:0;pointer-events:none;transition:opacity .2s}
+.panel-scrim{
+  position:fixed;
+  inset:0;
+  z-index:89;
+  background:#0009;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .2s;
+}
 .panel-scrim.open{opacity:1;pointer-events:auto}
 .panel-option-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.panel-option{border:1px solid #414146;border-radius:9px;background:#222225;color:#eee;padding:12px;text-align:left;font-size:10px}
+.panel-option{
+  border:1px solid #414146;
+  border-radius:9px;
+  background:#222225;
+  color:#eee;
+  padding:12px;
+  text-align:left;
+  font-size:10px;
+}
 .panel-option.active{border-color:var(--orange);color:var(--orange)}
 .panel-option small{display:block;color:#888;font-size:8px;margin-top:4px}
 .panel-range{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:15px 0}
 .panel-range label{font-size:11px;color:#ccc}
-.panel-range output{color:var(--orange);font-size:10px}
+.panel-range output{color:var(--orange);font-size:10px;font-variant-numeric:tabular-nums}
 .panel-range input{grid-column:1/3;width:100%;accent-color:var(--orange)}
 .panel-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.panel-actions button{border:1px solid #45454a;border-radius:20px;background:#222225;color:#eee;padding:9px 13px;font-size:9px}
+.panel-actions button{
+  border:1px solid #45454a;
+  border-radius:20px;
+  background:#222225;
+  color:#eee;
+  padding:9px 13px;
+  font-size:9px;
+}
 .panel-actions button.active{border-color:var(--orange);color:var(--orange)}
 .panel-note{font-size:9px;line-height:1.5;color:#8d8d92;margin-top:12px}
 .exposure-priorities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.exposure-priorities button{padding:10px 2px;background:#222225;border:1px solid #45454a;border-radius:8px;color:#ddd}
+.exposure-priorities button{
+  padding:10px 2px;
+  background:#222225;
+  border:1px solid #45454a;
+  border-radius:8px;
+  color:#ddd;
+}
 .exposure-priorities button.active{background:#eee;color:#111;border-color:#eee}
 .exposure-priorities b{display:block;font-size:17px}
 .exposure-priorities small{font-size:7px}
-body.zen .app>header,body.zen .sectionhead,body.zen .recipes,body.zen .wb-strip,body.zen .camera-readouts,body.zen .gallery,body.zen .footer,body.zen #message,body.zen .action-plate{display:none!important}
+
+/* Zen mode */
+body.zen .app>header,
+body.zen .sectionhead,
+body.zen .recipes,
+body.zen .wb-strip,
+body.zen .camera-readouts,
+body.zen .gallery,
+body.zen .footer,
+body.zen #message,
+body.zen .action-plate,
+body.zen #settingsOpen{display:none!important}
 body.zen .app{padding:0}
-body.zen .viewfinder{height:calc(100svh - 112px);max-height:none;min-height:0;width:100%;border-radius:0;aspect-ratio:auto}
-body.zen .controls{position:fixed;z-index:30;left:0;right:0;bottom:env(safe-area-inset-bottom);padding:8px 20px;background:#0b0b0cdd;margin:0}
+body.zen .viewfinder{
+  height:calc(100svh - 104px);
+  max-height:none;
+  width:100%;
+  border-radius:0;
+  aspect-ratio:auto;
+}
+body.zen .controls{
+  position:fixed;
+  z-index:30;
+  left:0;
+  right:0;
+  bottom:env(safe-area-inset-bottom);
+  padding:8px 20px;
+  background:#0b0b0cdd;
+  margin:0;
+}
 body.zen #start,body.zen #flip{font-size:0}
 body.zen #start:after{content:"EXIT ZEN";font-size:9px}
 body.zen #flip:after{content:"FLIP";font-size:9px}
-body.zen #settingsOpen{display:none}
-@media(min-width:621px){.app{max-width:620px}.viewfinder{max-height:min(62svh,720px)}}
-@media(max-width:380px){.app{padding-left:9px;padding-right:9px}.viewfinder{max-height:58svh}.camera-topbar{padding-left:8px;padding-right:8px}.top-readout .brand{font-size:10px}.shutter{width:66px;height:66px}.action-plate{gap:4px;padding:8px 6px}.action-plate button{min-height:44px}}
 
-
-/* V4 MOBILE CAMERA LAYOUT — spacious controls, true selected aspect ratio */
-.app{width:100%;max-width:720px;margin:0 auto;padding-left:14px;padding-right:14px}
-.camera-stage{width:100%}
-.camera-topbar{grid-template-columns:48px minmax(0,1fr) auto;gap:10px;padding-left:14px;padding-right:14px}
-.top-readout{min-width:0}
-.top-readout .brand{font-size:clamp(10px,2.4vw,13px);letter-spacing:clamp(1px,.35vw,2px);white-space:nowrap}
-.top-readout .subbrand{font-size:8px;letter-spacing:1.4px}
-.top-actions{gap:8px;min-width:0}
-.top-actions .status{max-width:72px;font-size:7px;letter-spacing:1px;white-space:normal}
-#settingsOpen{font-size:23px;padding:4px 2px}
-.viewfinder{
- width:100%;
- height:auto;
- min-height:0;
- max-height:none;
- aspect-ratio:3/4;
- margin:0 auto;
- border-radius:14px;
-}
-#previewCanvas{width:100%;height:100%;object-fit:fill;display:none}
-.camera-readouts{gap:7px;margin:12px 2px 8px}
-.readout-button{min-height:66px;padding:10px 4px;border-radius:10px}
-.readout-value{font-size:16px}
-.readout-button small{font-size:8px;margin-top:4px}
-.wb-strip{margin:10px 2px 0;padding-top:12px}
-.wb-heading{font-size:9px;margin-bottom:9px}
-.wb-pair{gap:10px;margin-top:8px}
-.wb-control{min-height:76px;padding:10px 12px;gap:5px;border-radius:11px}
-.wb-control span{font-size:9px}
-.wb-control output{font-size:13px}
-.wb-control input{height:20px}
-.controls{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:12px;margin:14px 2px 12px;min-height:96px;padding:0 8px}
-.tool{font-size:9px;letter-spacing:1.1px;line-height:1.6;padding:12px 4px}
-.shutter{width:84px;height:84px}
-.action-plate{gap:8px;padding:12px 10px 11px;border-radius:20px 20px 12px 12px}
-.action-plate button{min-height:60px;border-radius:12px;gap:5px}
-.plate-icon{font-size:19px}
-.action-plate small{font-size:8px;letter-spacing:1px}
-.exposure-wheel{min-height:60px}
-.exposure-wheel b{font-size:10px}
-.exposure-wheel small{font-size:9px}
-#message{padding:10px 8px 0;line-height:1.5}
 @media(max-width:380px){
- .app{padding-left:10px;padding-right:10px}
- .camera-topbar{grid-template-columns:42px minmax(0,1fr) auto;gap:7px;padding-left:9px;padding-right:9px}
- .round-control{width:38px;height:38px}
- .top-readout .brand{font-size:10px;letter-spacing:1px}
- .top-readout .subbrand{font-size:7px;letter-spacing:1px}
- .top-actions .status{display:none}
- .viewfinder{aspect-ratio:4/3}
- .readout-button{min-height:60px}
- .readout-value{font-size:14px}
- .wb-control{padding:8px}
- .controls{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);gap:7px;min-height:88px}
- .shutter{width:74px;height:74px}
- .action-plate{gap:6px;padding:9px 7px}
- .action-plate button{min-height:54px}
+  .app{padding-left:10px;padding-right:10px}
+  .camera-topbar{grid-template-columns:40px minmax(0,1fr) auto;gap:7px;padding-left:9px;padding-right:9px}
+  .round-control{width:38px;height:38px}
+  .top-readout .brand{font-size:10px;letter-spacing:1px}
+  .top-readout .subbrand{font-size:7px;letter-spacing:1px}
+  .top-actions .status{display:none}
+  .readout-button{min-height:58px}
+  .readout-value{font-size:14px}
+  .wb-control{padding:8px}
+  .controls{grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr);gap:7px;min-height:76px;margin:5px 0 9px}
+  .shutter{width:68px;height:68px}
+  .action-plate{gap:6px;padding:9px 7px}
+  .action-plate button{min-height:54px}
+  .recipeName{font-size:19px}
 }
-@media(min-width:621px){
- .app{max-width:720px}
- .viewfinder{max-width:100%}
-}
-
-
-/* V8 — shutter controls sit directly beneath the live viewfinder */
-.controls{
- margin:6px 2px 10px !important;
- min-height:82px !important;
- padding:0 8px !important;
- grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr) !important;
- gap:8px !important;
-}
-.shutter{width:76px !important;height:76px !important}
-@media(max-width:380px){
- .controls{min-height:76px !important;grid-template-columns:minmax(0,1fr) 78px minmax(0,1fr) !important;margin:5px 0 9px !important}
- .shutter{width:68px !important;height:68px !important}
-}
-
-
-/* V9 high-detail capture status */
-#resolutionSetting{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-
-
-.gallery-head-actions{display:flex;align-items:center;gap:12px}
-.gallery-heading .gallery-head-actions button#importNativePhoto{color:var(--orange);font-weight:700}
-#nativePhotoInput{display:none}
-
 </style>
 </head>
 <body>
 <div class="app">
-<div class="camera-stage">
-<header class="camera-topbar">
- <button class="round-control" id="looksOpen" type="button" aria-label="Open looks">◉</button>
- <div class="top-readout"><div class="brand">AOMSAMUT<span>.</span> FILM LAB</div><div class="subbrand" id="topFormat">JPEG · 12 MP* · 3:4</div></div>
- <div class="top-actions"><span class="status" id="status">CAMERA OFF</span><button id="settingsOpen" type="button" aria-label="Open camera settings">☰</button></div>
-</header>
+  <div class="camera-stage">
+    <header class="camera-topbar">
+      <button class="round-control" id="looksOpen" type="button" aria-label="Open looks">◉</button>
+      <div class="top-readout">
+        <div class="brand">AOMSAMUT<span>.</span> FILM LAB</div>
+        <div class="subbrand" id="topFormat">JPEG · 3:4</div>
+      </div>
+      <div class="top-actions">
+        <span class="status" id="status">CAMERA OFF</span>
+        <button id="settingsOpen" type="button" aria-label="Open camera settings">☰</button>
+      </div>
+    </header>
 
-<div class="viewfinder" id="viewfinder">
- <video id="video" autoplay playsinline muted></video><canvas id="previewCanvas"></canvas>
- <div id="placeholder"><div class="symbol">◎</div><div style="letter-spacing:3px;font-size:11px">YOUR FILM JOURNEY</div><p>Start the camera to see your world<br>through a film-inspired lens.</p></div>
- <div class="grid" id="grid"></div><div id="grainPreview"></div>
- <div class="viewlabel"><span id="viewRecipe">KODAK GOLD 200</span><span id="viewFormat">JPEG · 4:3</span></div>
- <div class="viewbottom"><span id="focusReadout">AF · AUTO</span><span id="resolutionReadout">WAITING FOR CAMERA</span></div>
- <div class="finder-tools"><button id="torchBtn" type="button" aria-label="Toggle flash">⚡</button><button id="gridBtn" type="button" class="active" aria-label="Toggle grid">▦</button></div>
- <div class="reticle" id="reticle" aria-hidden="true"></div>
- <div class="quick-actions"><button id="quickWB" type="button">AWB</button><button id="quickFocus" type="button">AF</button></div>
-</div>
-<div class="controls">
- <button class="tool" id="start">START CAMERA</button>
- <button class="shutter" id="shutter" aria-label="Take photograph"></button>
- <button class="tool" id="flip">FLIP CAMERA</button>
-</div>
-<div class="camera-readouts">
- <button id="meterBtn" class="readout-button" type="button"><span class="readout-value" id="meterValue">—</span><small>METER</small></button>
- <button id="exposureOpen" class="readout-button" type="button"><span class="readout-value" id="ssReadout">AUTO</span><small>SS</small></button>
- <button id="evOpen" class="readout-button" type="button"><span class="readout-value" id="evReadout">0.0</span><small>EV</small></button>
- <button id="isoReadoutButton" class="readout-button" type="button"><span class="readout-value" id="isoReadout">AUTO</span><small>ISO</small></button>
-</div>
-<div class="wb-strip">
- <div class="wb-heading"><span>COLOR · WHITE BALANCE</span><button id="colorOpen" type="button">COLOR CONTROL ↗</button><button id="awbBtn" type="button" hidden>AWB</button></div>
- <div class="wb-pair">
-  <label class="wb-control"><span>TEMP</span><output id="temperatureValue">5500 K</output><input id="temperature" type="range" min="2500" max="9000" step="100" value="5500"></label>
-  <label class="wb-control"><span>TINT</span><output id="tintValue">0</output><input id="tint" type="range" min="-50" max="50" step="1" value="0"></label>
- </div>
+    <div class="viewfinder" id="viewfinder">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="previewCanvas"></canvas>
+      <div id="placeholder">
+        <div class="symbol">◎</div>
+        <div class="title">YOUR FILM JOURNEY</div>
+        <p>Start the camera to see your world<br>through a film-inspired lens.</p>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div id="grainPreview"></div>
+      <div class="viewlabel"><span id="viewRecipe">KODAK GOLD 200</span><span id="viewFormat">JPEG · 3 : 4</span></div>
+      <div class="viewbottom"><span id="focusReadout">AF · AUTO</span><span id="resolutionReadout">WAITING FOR CAMERA</span></div>
+      <div class="finder-tools">
+        <button id="torchBtn" type="button" aria-label="Toggle flash">⚡</button>
+        <button id="gridBtn" type="button" class="active" aria-label="Toggle grid">▦</button>
+      </div>
+      <div class="reticle" id="reticle" aria-hidden="true"></div>
+      <div class="quick-actions">
+        <button id="quickWB" type="button">AWB</button>
+        <button id="quickFocus" type="button">AF</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="tool" id="start" type="button">START CAMERA</button>
+      <button class="shutter" id="shutter" type="button" aria-label="Take photograph"></button>
+      <button class="tool" id="flip" type="button">FLIP CAMERA</button>
+    </div>
+
+    <div class="camera-readouts">
+      <button id="meterBtn" class="readout-button" type="button"><span class="readout-value" id="meterValue">—</span><small>METER</small></button>
+      <button id="exposureOpen" class="readout-button" type="button"><span class="readout-value" id="ssReadout">AUTO</span><small>SS</small></button>
+      <button id="evOpen" class="readout-button" type="button"><span class="readout-value" id="evReadout">0.0</span><small>EV</small></button>
+      <button id="isoReadoutButton" class="readout-button" type="button"><span class="readout-value" id="isoReadout">AUTO</span><small>ISO</small></button>
+    </div>
+
+    <div class="wb-strip">
+      <div class="wb-heading">
+        <span>COLOR · WHITE BALANCE</span>
+        <button id="colorOpen" type="button">COLOR CONTROL ↗</button>
+        <button id="awbBtn" type="button" hidden>AWB</button>
+      </div>
+      <div class="wb-pair">
+        <label class="wb-control"><span>TEMP</span><output id="temperatureValue">5500 K</output><input id="temperature" type="range" min="2500" max="9000" step="100" value="5500"></label>
+        <label class="wb-control"><span>TINT</span><output id="tintValue">0</output><input id="tint" type="range" min="-50" max="50" step="1" value="0"></label>
+      </div>
+    </div>
+
+    <div class="action-plate" aria-label="Camera action controls">
+      <button id="looksBtn" type="button"><span class="plate-icon">⬡</span><small>LOOKS</small></button>
+      <button id="colorBtn" type="button"><span class="plate-icon">◉</span><small>COLOR</small></button>
+      <button class="exposure-wheel" id="exposureMeter" type="button" aria-label="Exposure compensation wheel"><span class="wheel-ticks">| | | | | | | | |</span><b>EV</b><small id="wheelEV">0.0</small></button>
+      <button id="priorityBtn" type="button"><span class="priority-letter" id="priorityLetter">A</span><small>PRIORITY</small></button>
+      <button id="commandBtn" type="button"><span class="plate-icon">⌁</span><small>ZEN</small></button>
+      <button id="galleryBtn" type="button"><span class="plate-icon">▣</span><small>GALLERY</small></button>
+      <button id="modesBtn" type="button"><span class="plate-icon">SK</span><small>MODES</small></button>
+      <button id="flipQuick" type="button"><span class="plate-icon">⟳</span><small>FLIP</small></button>
+    </div>
+  </div>
+
+  <div class="sectionhead">
+    <div>
+      <div class="eyebrow">FILM SIMULATION</div>
+      <div class="recipeName" id="recipeTitle">Kodak Gold 200</div>
+      <div class="description" id="recipeDesc">Warm sunlit highlights · Creamy whites · Gentle nostalgic colour</div>
+    </div>
+    <div class="eyebrow" id="recipeCount">01 / 08</div>
+  </div>
+
+  <div class="recipes">
+    <button class="recipe active" type="button" data-recipe="gold">GOLD 200<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="ultra">ULTRAMAX<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="fuji">FUJI 400<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="chrome">CLASSIC CHROME<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="portra">PORTRA 400<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="portra800">PORTRA 800<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="fuji400h">PRO 400H<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="ektar">EKTAR 100<small>KODAK</small></button>
+  </div>
+
+  <div id="message">Start the camera to begin.</div>
+
+  <div class="gallery" id="gallery">
+    <div class="gallery-heading">
+      <div class="eyebrow">YOUR FILM ROLL</div>
+      <button id="galleryExpand" type="button">VIEW ALL</button>
+    </div>
+    <div class="description">Saved on this device · Tap a photo to view, save or delete</div>
+    <div id="photos"><span id="galleryEmpty">Your photographs will appear here.</span></div>
+  </div>
+
+  <div class="footer">AOMSAMUT FILM LAB · CAMERA EDITION</div>
 </div>
 
-<div class="action-plate" aria-label="Camera action controls">
- <button id="looksBtn" type="button"><span class="plate-icon">⬡</span><small>LOOKS</small></button>
- <button id="colorBtn" type="button"><span class="plate-icon">◉</span><small>COLOR</small></button>
- <div class="exposure-wheel" id="exposureMeter"><div class="wheel-ticks">| | | | | | | | |</div><b>EV</b><small id="wheelEV">0.0</small></div>
- <button id="priorityBtn" type="button"><span class="priority-letter" id="priorityLetter">A</span><small>PRIORITY</small></button>
- <button id="commandBtn" type="button"><span class="plate-icon">⌁</span><small>ZEN</small></button>
- <button id="galleryBtn" type="button"><span class="plate-icon">▣</span><small>GALLERY</small></button>
- <button id="modesBtn" type="button"><span class="plate-icon">SK</span><small>MODES</small></button>
- <button id="flipQuick" type="button"><span class="plate-icon">⟳</span><small>FLIP</small></button>
-</div>
-</div>
-<div class="sectionhead">
- <div><div class="eyebrow">FILM SIMULATION</div><div class="recipeName" id="recipeTitle">Kodak Gold 200</div><div class="description" id="recipeDesc">Golden highlights · Natural skin · Soft film contrast</div></div>
- <div class="eyebrow" id="recipeCount">01 / 08</div>
-</div>
-
-<div class="recipes">
- <button class="recipe active" data-recipe="gold">GOLD 200<small>KODAK</small></button>
- <button class="recipe" data-recipe="ultra">ULTRAMAX<small>KODAK</small></button>
- <button class="recipe" data-recipe="fuji">FUJI 400<small>FUJIFILM</small></button>
- <button class="recipe" data-recipe="chrome">CLASSIC CHROME<small>FUJIFILM</small></button>
- <button class="recipe" data-recipe="portra">PORTRA 400<small>KODAK</small></button>
- <button class="recipe" data-recipe="portra800">PORTRA 800<small>KODAK</small></button>
- <button class="recipe" data-recipe="fuji400h">PRO 400H<small>FUJIFILM</small></button>
- <button class="recipe" data-recipe="ektar">EKTAR 100<small>KODAK</small></button>
-</div>
-
-
-<div class="control-panel" id="controlPanel" aria-hidden="true">
- <div class="control-panel-head"><span class="eyebrow" id="controlPanelTitle">CAMERA CONTROL</span><button id="controlPanelClose" type="button" aria-label="Close panel">×</button></div>
- <div class="control-panel-body" id="controlPanelBody"></div>
-</div>
-<div class="panel-scrim" id="panelScrim"></div>
+<canvas id="canvas"></canvas>
 <input type="file" id="lutFile" accept=".cube,.3dl,.look" hidden>
+
+<div class="panel-scrim" id="panelScrim"></div>
+<div class="control-panel" id="controlPanel" aria-hidden="true">
+  <div class="control-panel-head">
+    <span class="eyebrow" id="controlPanelTitle">CAMERA CONTROL</span>
+    <button id="controlPanelClose" type="button" aria-label="Close panel">×</button>
+  </div>
+  <div class="control-panel-body" id="controlPanelBody"></div>
+</div>
 
 <div class="settings-backdrop" id="settingsBackdrop"></div>
 <div class="settings-drawer" id="settingsDrawer" aria-hidden="true">
- <div class="drawer-handle"></div>
- <div class="drawer-heading"><strong>CAMERA SETTINGS</strong><button id="settingsClose" type="button" aria-label="Close settings">×</button></div>
-<div class="settings-nav">
- <button data-panel="looks">LOOKS</button><button data-panel="color">COLOR</button><button data-panel="exposure">EXPOSURE</button><button data-panel="modes">MODES</button><button data-panel="optics">OPTICS</button>
-</div>
-<div class="panel">
- <div class="paneltop"><div class="eyebrow">FILM & COLOUR</div><button class="reset" id="reset">RESET FILM</button></div>
- <div class="control"><label for="exposure">Exposure</label><output id="exposureValue">0.0</output><input id="exposure" type="range" min="-1.5" max="1.5" step=".1" value="0"></div>
- <div class="control"><label for="warmth">Warmth</label><output id="warmthValue">0</output><input id="warmth" type="range" min="-30" max="30" step="1" value="0"></div>
- <div class="control"><label for="saturation">Saturation</label><output id="saturationValue">100%</output><input id="saturation" type="range" min="50" max="160" step="1" value="100"></div>
- <div class="control"><label for="grain">Film grain</label><output id="grainValue">15%</output><input id="grain" type="range" min="0" max="60" step="1" value="0"></div>
- <div class="control"><label for="contrast">Contrast</label><output id="contrastValue">100%</output><input id="contrast" type="range" min="75" max="130" step="1" value="100"></div>
- <div class="control"><label for="temperature">White balance · Temperature</label><output id="temperatureValueDrawer">5500 K</output><input id="temperatureDrawer" type="range" min="2500" max="9000" step="100" value="5500"></div>
- <div class="control"><label for="tint">White balance · Tint</label><output id="tintValueDrawer">0</output><input id="tintDrawer" type="range" min="-50" max="50" step="1" value="0"></div>
+  <div class="drawer-handle"></div>
+  <div class="drawer-heading">
+    <strong>CAMERA SETTINGS</strong>
+    <button id="settingsClose" type="button" aria-label="Close settings">×</button>
+  </div>
+  <div class="settings-nav">
+    <button type="button" data-panel="looks">LOOKS</button>
+    <button type="button" data-panel="color">COLOR</button>
+    <button type="button" data-panel="exposure">EXPOSURE</button>
+    <button type="button" data-panel="modes">MODES</button>
+    <button type="button" data-panel="optics">OPTICS</button>
+  </div>
+
+  <div class="panel">
+    <div class="paneltop">
+      <div class="eyebrow">FILM &amp; COLOUR</div>
+      <button class="reset" id="reset" type="button">RESET FILM</button>
+    </div>
+    <div class="control"><label for="exposure">Exposure</label><output id="exposureValue">0.0</output><input id="exposure" type="range" min="-1.5" max="1.5" step=".1" value="0"></div>
+    <div class="control"><label for="warmth">Warmth</label><output id="warmthValue">0</output><input id="warmth" type="range" min="-30" max="30" step="1" value="0"></div>
+    <div class="control"><label for="saturation">Saturation</label><output id="saturationValue">100%</output><input id="saturation" type="range" min="50" max="160" step="1" value="100"></div>
+    <div class="control"><label for="grain">Film grain</label><output id="grainValue">0%</output><input id="grain" type="range" min="0" max="60" step="1" value="0"></div>
+    <div class="control"><label for="contrast">Contrast</label><output id="contrastValue">100%</output><input id="contrast" type="range" min="75" max="130" step="1" value="100"></div>
+    <div class="control"><label for="temperatureDrawer">White balance · Temperature</label><output id="temperatureValueDrawer">5500 K</output><input id="temperatureDrawer" type="range" min="2500" max="9000" step="100" value="5500"></div>
+    <div class="control"><label for="tintDrawer">White balance · Tint</label><output id="tintValueDrawer">0</output><input id="tintDrawer" type="range" min="-50" max="50" step="1" value="0"></div>
+  </div>
+
+  <div class="panel">
+    <div class="paneltop">
+      <div class="eyebrow">PHOTO FORMAT</div>
+      <span class="eyebrow" id="formatSupport">JPEG · BROWSER OUTPUT</span>
+    </div>
+    <div class="setting-row">
+      <label for="aspectRatio">Aspect ratio</label>
+      <select id="aspectRatio">
+        <option value="3/4" selected>3:4 · PORTRAIT</option>
+        <option value="4/3">4:3 · CLASSIC</option>
+        <option value="16/9">16:9 · CINEMA</option>
+        <option value="1/1">1:1 · SQUARE</option>
+        <option value="3/2">3:2 · PHOTO</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label for="outputQuality">JPEG quality</label>
+      <select id="outputQuality">
+        <option value="0.98" selected>MAXIMUM</option>
+        <option value="0.94">HIGH</option>
+        <option value="0.88">BALANCED</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>Direct capture resolution</label>
+      <output id="resolutionSetting">Available after camera starts</output>
+    </div>
+    <p class="capability-note">Direct shutter capture is automatic. The shutter captures directly from the live camera at the actual resolution Safari provides, then applies your film look automatically. Safari web cameras do not expose sensor RAW or ProRAW pipelines.</p>
+  </div>
+
+  <div class="panel">
+    <div class="paneltop"><div class="eyebrow">CAMERA BEHAVIOUR</div></div>
+    <div class="setting-row"><label for="preserveSettings">Preserve settings</label><input type="checkbox" id="preserveSettings" checked></div>
+    <div class="setting-row"><label for="mirrorFront">Mirror front preview</label><input type="checkbox" id="mirrorFront"></div>
+    <div class="setting-row"><label for="shutterSound">Shutter sound</label><input type="checkbox" id="shutterSound"></div>
+    <div class="setting-row"><label for="returnCamera">Start camera on launch</label><input type="checkbox" id="returnCamera"></div>
+    <div class="setting-row"><label for="geotagging">Geotagging</label><input type="checkbox" id="geotagging"></div>
+    <p class="capability-note">Location is optional. The app asks permission only when geotagging is enabled. Location is stored with a photo only if the browser grants access.</p>
+  </div>
+
+  <div class="camera-panel">
+    <div class="paneltop"><div class="eyebrow">DEVICE CAMERA</div><div class="eyebrow" id="cameraModeLabel">AUTO</div></div>
+    <div class="camera-tools">
+      <button id="timerBtn" type="button">TIMER · OFF</button>
+      <button id="focusBtn" type="button">FOCUS · AUTO</button>
+      <button id="qualityBtn" type="button" class="active">JPEG · MAX</button>
+    </div>
+    <div class="camera-control">
+      <label for="zoom">Zoom</label>
+      <input id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled>
+      <output id="zoomValue">1.0×</output>
+    </div>
+    <div class="camera-control">
+      <label for="ev">Camera EV</label>
+      <input id="ev" type="range" min="-2" max="2" step="0.1" value="0" disabled>
+      <output id="evValue">0.0</output>
+    </div>
+    <div class="camera-tools">
+      <button id="timerCycleBtn" type="button">SELF TIMER · 0s</button>
+      <button id="resetCameraBtn" type="button">CAMERA DEFAULTS</button>
+      <button id="openPhotoSettings" type="button">PHOTO INFO</button>
+    </div>
+    <div class="camera-note" id="cameraNote">Zoom, flash, focus and exposure compensation are enabled only when the active camera exposes them to Safari. White balance and film colour are processed in the app.</div>
+  </div>
 </div>
 
-
-<div class="panel">
- <div class="paneltop"><div class="eyebrow">PHOTO FORMAT</div><span class="eyebrow" id="formatSupport">JPEG · BROWSER OUTPUT</span></div>
- <div class="setting-row"><label for="aspectRatio">Aspect ratio</label><select id="aspectRatio"><option value="3/4" selected>3:4 · PORTRAIT</option><option value="4/3">4:3 · CLASSIC</option><option value="16/9">16:9 · CINEMA</option><option value="1/1">1:1 · SQUARE</option><option value="3/2">3:2 · PHOTO</option></select></div>
- <div class="setting-row"><label for="outputQuality">JPEG quality</label><select id="outputQuality"><option value="0.98">MAXIMUM</option><option value="0.94">HIGH</option><option value="0.88">BALANCED</option></select></div>
- <div class="setting-row"><label>Direct capture resolution</label><output id="resolutionSetting">Available after camera starts</output></div>
- <p class="capability-note">Direct shutter capture is automatic. The shutter captures directly from the live camera at the actual resolution Safari provides, then applies your film look automatically. Safari web cameras do not expose the iPhone 15 Pro native 48 MP ProRAW pipeline.</p>
-</div>
-<div class="panel">
- <div class="paneltop"><div class="eyebrow">CAMERA BEHAVIOUR</div></div>
- <div class="setting-row"><label for="preserveSettings">Preserve settings</label><input type="checkbox" id="preserveSettings" checked></div>
- <div class="setting-row"><label for="mirrorFront">Mirror front preview</label><input type="checkbox" id="mirrorFront"></div>
- <div class="setting-row"><label for="shutterSound">Shutter sound</label><input type="checkbox" id="shutterSound"></div>
- <div class="setting-row"><label for="returnCamera">Start camera on launch</label><input type="checkbox" id="returnCamera"></div>
- <div class="setting-row"><label for="geotagging">Geotagging</label><input type="checkbox" id="geotagging"></div>
- <p class="capability-note">Location is optional. The app asks permission only when geotagging is enabled. Location is stored with a photo only if the browser grants access.</p>
-</div>
-
-<div class="camera-panel">
- <div class="paneltop"><div class="eyebrow">DEVICE CAMERA</div><div class="eyebrow" id="cameraModeLabel">AUTO</div></div>
- <div class="camera-tools">
-  <button id="timerBtn" type="button">TIMER · OFF</button>
-  <button id="focusBtn" type="button">FOCUS · AUTO</button>
-  <button id="qualityBtn" type="button" class="active">JPEG · MAX DETAIL</button>
- </div>
- <div class="camera-control"><label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="1" step="0.1" value="1" disabled><output id="zoomValue">1.0×</output></div>
- <div class="camera-control"><label for="ev">Camera EV</label><input id="ev" type="range" min="-2" max="2" step="0.1" value="0" disabled><output id="evValue">0.0</output></div>
- <div class="camera-tools">
-  <button id="timerCycleBtn" type="button">SELF TIMER · 0s</button>
-  <button id="resetCameraBtn" type="button">CAMERA DEFAULTS</button>
-  <button id="openPhotoSettings" type="button">PHOTO INFO</button>
- </div>
- <div class="camera-note" id="cameraNote">Zoom, flash, focus and exposure compensation are enabled only when the active iPhone camera exposes them to Safari. White balance and film colour are processed in the app.</div>
-</div>
-
-</div>
-<div id="message">Start the camera to begin.</div>
-
-<div class="gallery" id="gallery">
- <div class="gallery-heading"><div class="eyebrow">YOUR FILM ROLL</div><button id="galleryExpand" type="button">VIEW ALL</button></div><div class="description">Saved on this device · Tap a photo to view, save or delete</div>
- <div id="photos"><span class="gallery-empty">Your photographs will appear here.</span></div>
-</div>
-<div class="footer">AOMSAMUT FILM LAB · CAMERA EDITION</div>
-</div>
-<canvas id="canvas"></canvas>
 <div class="modal" id="photoModal" aria-hidden="true">
- <button class="modal-close" id="modalClose" aria-label="Close">×</button>
- <img id="modalImage" alt="Selected film photograph">
- <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
- <div class="modal-actions">
-  <button class="primary" id="modalSaveFilm">SAVE FILM PHOTO</button>
-  <button id="modalSaveOriginal">SAVE FLAT ORIGINAL</button>
-  <button id="modalDelete">DELETE</button>
- </div>
+  <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
+  <img id="modalImage" alt="Selected film photograph">
+  <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
+  <div class="modal-actions">
+    <button class="primary" id="modalSaveFilm" type="button">SAVE FILM PHOTO</button>
+    <button id="modalSaveOriginal" type="button">SAVE FLAT ORIGINAL</button>
+    <button id="modalDelete" type="button">DELETE</button>
+  </div>
 </div>
 
 <script>
-const video=document.getElementById('video');
-const canvas=document.getElementById('canvas');
-const ctx=canvas.getContext('2d',{willReadFrequently:true});
-const previewCanvas=document.getElementById('previewCanvas');
-const previewCtx=previewCanvas.getContext('2d',{willReadFrequently:true});
-let previewTimer=null;
-const message=document.getElementById('message');
-let stream=null,facing='environment',current='gold',photoNumber=0;
-let db=null, selectedPhoto=null, galleryUrls=[];
-let cameraCaps={}, torchOn=false, gridOn=true, selfTimer=0, jpegQuality=0.98, focusModeIndex=0, shutterBusy=false;
-let focusModes=[];
+const $ = id => document.getElementById(id);
+const video = $('video');
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d', {willReadFrequently: true});
+const previewCanvas = $('previewCanvas');
+const previewCtx = previewCanvas.getContext('2d', {willReadFrequently: true});
+const message = $('message');
 
-const recipes={
- gold:{name:'Kodak Gold 200',short:'GOLD 200',desc:'Warm sunlit highlights · Creamy whites · Gentle nostalgic colour',filter:'',warm:1,sat:101,con:98},
- ultra:{name:'Kodak Ultramax 400',short:'ULTRAMAX',desc:'Lively travel colour · Warm skin · Rich but natural greens',filter:'',warm:1,sat:105,con:102},
- fuji:{name:'Fujifilm 400',short:'FUJI 400',desc:'Fresh greens · Soft daylight · Calm natural skin tones',filter:'',warm:0,sat:102,con:98},
- chrome:{name:'Fujifilm Classic Chrome',short:'CLASSIC CHROME',desc:'Strong muted colour · Deep cyan shadows · Warm earthy highlights',filter:'',warm:0,sat:91,con:102},
- portra:{name:'Kodak Portra 400',short:'PORTRA 400',desc:'Soft portrait colour · Warm skin · Airy highlights · Open shadows',filter:'',warm:1,sat:97,con:96},
- portra800:{name:'Kodak Portra 800',short:'PORTRA 800',desc:'Warm late-afternoon tones · Gentle grain · Deeper cinematic shadows',filter:'',warm:2,sat:96,con:98},
- fuji400h:{name:'Fujifilm Pro 400H',short:'PRO 400H',desc:'Pastel greens · Delicate pinks · Soft creamy highlights',filter:'',warm:0,sat:93,con:94},
- ektar:{name:'Kodak Ektar 100',short:'EKTAR 100',desc:'Clean vivid colour · Rich landscapes · Crisp daylight',filter:'',warm:0,sat:108,con:103}
+const recipes = {
+  gold:      {name:'Kodak Gold 200',         short:'GOLD 200',       desc:'Warm sunlit highlights · Creamy whites · Gentle nostalgic colour', warm:1, sat:101, con:98},
+  ultra:     {name:'Kodak Ultramax 400',     short:'ULTRAMAX',       desc:'Lively travel colour · Warm skin · Rich but natural greens',     warm:1, sat:105, con:102},
+  fuji:      {name:'Fujifilm 400',           short:'FUJI 400',       desc:'Fresh greens · Soft daylight · Calm natural skin tones',        warm:0, sat:102, con:98},
+  chrome:    {name:'Fujifilm Classic Chrome',short:'CLASSIC CHROME', desc:'Strong muted colour · Deep cyan shadows · Warm earthy highlights',warm:0, sat:91,  con:102},
+  portra:    {name:'Kodak Portra 400',       short:'PORTRA 400',     desc:'Soft portrait colour · Warm skin · Airy highlights · Open shadows',warm:1, sat:97,  con:96},
+  portra800: {name:'Kodak Portra 800',       short:'PORTRA 800',     desc:'Warm late-afternoon tones · Gentle grain · Deeper cinematic shadows',warm:2, sat:96, con:98},
+  fuji400h:  {name:'Fujifilm Pro 400H',      short:'PRO 400H',       desc:'Pastel greens · Delicate pinks · Soft creamy highlights',       warm:0, sat:93,  con:94},
+  ektar:     {name:'Kodak Ektar 100',        short:'EKTAR 100',      desc:'Clean vivid colour · Rich landscapes · Crisp daylight',          warm:0, sat:108, con:103}
 };
 
-const sliders=['exposure','warmth','saturation','grain','contrast','temperature','tint'];
-const defaults={exposure:0,warmth:0,saturation:100,grain:0,contrast:100,temperature:5500,tint:0};
+const profiles = {
+  gold:      {warmth:1.25, saturation:1.105, contrast:1.075, green:0.005, blue:-0.025, fade:0.008, highlightWarmth:1.55, shadowCool:0.16, shoulder:0.135, toe:0.018},
+  ultra:     {warmth:1.00, saturation:1.175, contrast:1.115, green:0.025, blue:-0.055, fade:0.004, highlightWarmth:1.15, shadowCool:0.13, shoulder:0.105, toe:0.012},
+  fuji:      {warmth:0.10, saturation:1.105, contrast:1.055, green:0.075, blue:0.170, fade:0.014, highlightWarmth:0.30, shadowCool:0.48, shoulder:0.135, toe:0.020},
+  chrome:    {warmth:-0.30,saturation:0.835, contrast:1.185, green:0.120, blue:0.290, fade:0.020, highlightWarmth:0.12, shadowCool:0.78, shoulder:0.115, toe:0.022},
+  portra:    {warmth:0.95, saturation:1.035, contrast:1.025, green:0.008, blue:0.012, fade:0.018, highlightWarmth:1.10, shadowCool:0.18, shoulder:0.180, toe:0.030},
+  portra800: {warmth:1.28, saturation:1.055, contrast:1.095, green:0.018, blue:-0.015, fade:0.010, highlightWarmth:1.38, shadowCool:0.25, shoulder:0.150, toe:0.018},
+  fuji400h:  {warmth:0.12, saturation:1.015, contrast:0.965, green:0.095, blue:0.160, fade:0.026, highlightWarmth:0.26, shadowCool:0.42, shoulder:0.175, toe:0.032},
+  ektar:     {warmth:0.12, saturation:1.235, contrast:1.145, green:0.025, blue:0.075, fade:0.003, highlightWarmth:0.20, shadowCool:0.10, shoulder:0.090, toe:0.009}
+};
 
-const $=id=>document.getElementById(id);
+const sliders = ['exposure','warmth','saturation','grain','contrast','temperature','tint'];
+const defaults = {exposure:0, warmth:0, saturation:100, grain:0, contrast:100, temperature:5500, tint:0};
 
-// Persistent film roll: photographs remain available after closing Safari.
+const state = {
+  stream: null,
+  facing: 'environment',
+  recipe: 'gold',
+  photoNumber: 0,
+  db: null,
+  selectedPhoto: null,
+  galleryUrls: [],
+  cameraCaps: {},
+  torchOn: false,
+  gridOn: true,
+  selfTimer: 0,
+  jpegQuality: 0.98,
+  focusModeIndex: 0,
+  focusModes: [],
+  shutterBusy: false,
+  previewTimer: null,
+  priority: 'A',
+  aspect: '3/4',
+  zen: false,
+  reticle: false,
+  wbPreset: 'AWB',
+  processing: 'standard',
+  lutName: 'None',
+  lutIntensity: 100,
+  lutMode: 'baked',
+  lut: null
+};
+
+// IndexedDB film roll
 function openFilmDatabase(){
- return new Promise((resolve,reject)=>{
-  if(!('indexedDB' in window)){reject(new Error('Local photo storage is unavailable'));return;}
-  const request=indexedDB.open('AomsamutFilmLab',1);
-  request.onupgradeneeded=()=>{
-   const database=request.result;
-   if(!database.objectStoreNames.contains('photos')) database.createObjectStore('photos',{keyPath:'id',autoIncrement:true});
-  };
-  request.onsuccess=()=>{db=request.result;resolve(db);};
-  request.onerror=()=>reject(request.error);
- });
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      reject(new Error('Local photo storage is unavailable'));
+      return;
+    }
+    const req = indexedDB.open('AomsamutFilmLab', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('photos')) {
+        db.createObjectStore('photos', {keyPath: 'id', autoIncrement: true});
+      }
+    };
+    req.onsuccess = () => { state.db = req.result; resolve(state.db); };
+    req.onerror = () => reject(req.error);
+  });
 }
 function storePhoto(record){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('photos','readwrite');
-  const req=tx.objectStore('photos').add(record);
-  let newId=null;
-  req.onsuccess=()=>{newId=req.result;};
-  tx.oncomplete=()=>resolve(newId);
-  tx.onerror=()=>reject(tx.error);
-  tx.onabort=()=>reject(tx.error||new Error('Photo save was interrupted'));
- });
+  return new Promise((resolve, reject) => {
+    const tx = state.db.transaction('photos', 'readwrite');
+    const req = tx.objectStore('photos').add(record);
+    let newId = null;
+    req.onsuccess = () => { newId = req.result; };
+    tx.oncomplete = () => resolve(newId);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Photo save was interrupted'));
+  });
 }
 function getAllPhotos(){
- return new Promise((resolve,reject)=>{
-  const req=db.transaction('photos','readonly').objectStore('photos').getAll();
-  req.onsuccess=()=>resolve(req.result.sort((a,b)=>b.createdAt-a.createdAt));
-  req.onerror=()=>reject(req.error);
- });
+  return new Promise((resolve, reject) => {
+    const req = state.db.transaction('photos', 'readonly').objectStore('photos').getAll();
+    req.onsuccess = () => resolve(req.result.sort((a,b) => b.createdAt - a.createdAt));
+    req.onerror = () => reject(req.error);
+  });
 }
 function getPhoto(id){
- return new Promise((resolve,reject)=>{
-  const req=db.transaction('photos','readonly').objectStore('photos').get(id);
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error);
- });
+  return new Promise((resolve, reject) => {
+    const req = state.db.transaction('photos', 'readonly').objectStore('photos').get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 function deletePhoto(id){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('photos','readwrite');
-  tx.objectStore('photos').delete(id);
-  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
- });
+  return new Promise((resolve, reject) => {
+    const tx = state.db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
 }
-function revokeGalleryUrls(){galleryUrls.forEach(url=>URL.revokeObjectURL(url));galleryUrls=[];}
+function revokeGalleryUrls(){
+  state.galleryUrls.forEach(url => URL.revokeObjectURL(url));
+  state.galleryUrls = [];
+}
 async function renderGallery(){
- if(!db)return;
- revokeGalleryUrls();
- const photos=await getAllPhotos();
- const container=$('photos');container.innerHTML='';
- if(!photos.length){container.innerHTML='<span id="galleryEmpty">Your photographs will appear here.</span>';return;}
- photos.forEach(photo=>{
-  const item=document.createElement('div');item.className='photoitem';
-  const image=document.createElement('img');
-  const url=URL.createObjectURL(photo.filmBlob);galleryUrls.push(url);
-  image.src=url;image.alt=photo.filmName;image.loading='lazy';
-  image.addEventListener('click',()=>openPhoto(photo.id));
-  const date=document.createElement('div');
-  date.className='photo-date';
-  date.textContent=new Date(photo.createdAt).toLocaleDateString();
-  item.append(image,date);
-  container.append(item);
- });
+  if (!state.db) return;
+  revokeGalleryUrls();
+  const photos = await getAllPhotos();
+  const container = $('photos');
+  container.innerHTML = '';
+  if (!photos.length) {
+    container.innerHTML = '<span id="galleryEmpty">Your photographs will appear here.</span>';
+    return;
+  }
+  photos.forEach(photo => {
+    const item = document.createElement('div');
+    item.className = 'photoitem';
+    const image = document.createElement('img');
+    const url = URL.createObjectURL(photo.filmBlob);
+    state.galleryUrls.push(url);
+    image.src = url;
+    image.alt = photo.filmName;
+    image.loading = 'lazy';
+    image.addEventListener('click', () => openPhoto(photo.id));
+    const date = document.createElement('div');
+    date.className = 'photo-date';
+    date.textContent = new Date(photo.createdAt).toLocaleDateString();
+    item.append(image, date);
+    container.append(item);
+  });
 }
 async function openPhoto(id){
- const photo=await getPhoto(id);if(!photo)return;
- selectedPhoto=id;
- const url=URL.createObjectURL(photo.filmBlob);galleryUrls.push(url);
- $('modalImage').src=url;$('modalTitle').textContent=photo.filmName;
- $('photoModal').classList.add('open');$('photoModal').setAttribute('aria-hidden','false');
+  const photo = await getPhoto(id);
+  if (!photo) return;
+  state.selectedPhoto = id;
+  const url = URL.createObjectURL(photo.filmBlob);
+  state.galleryUrls.push(url);
+  $('modalImage').src = url;
+  $('modalTitle').textContent = photo.filmName;
+  $('photoModal').classList.add('open');
+  $('photoModal').setAttribute('aria-hidden', 'false');
 }
 function closePhoto(){
- $('photoModal').classList.remove('open');$('photoModal').setAttribute('aria-hidden','true');
- $('modalImage').removeAttribute('src');selectedPhoto=null;
+  $('photoModal').classList.remove('open');
+  $('photoModal').setAttribute('aria-hidden', 'true');
+  $('modalImage').removeAttribute('src');
+  state.selectedPhoto = null;
 }
-async function savePhotoVersion(id,version){
- const photo=await getPhoto(id);if(!photo)return;
- const film=version==='film';
- const blob=film?photo.filmBlob:photo.originalBlob;
- const name=film?photo.filmName:photo.originalName;
- await shareOrDownload(blob,name,film?'Film photograph':'Original photograph');
+async function savePhotoVersion(id, version){
+  const photo = await getPhoto(id);
+  if (!photo) return;
+  const isFilm = version === 'film';
+  await shareOrDownload(
+    isFilm ? photo.filmBlob : photo.originalBlob,
+    isFilm ? photo.filmName : photo.originalName,
+    isFilm ? 'Film photograph' : 'Original photograph'
+  );
 }
-async function shareOrDownload(blob,name,label){
- const file=new File([blob],name,{type:'image/jpeg'});
- try{
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-   await navigator.share({files:[file],title:name,text:label+' · AOMSAMUT FILM LAB'});
-   message.textContent=label+' ready. Choose Save Image in the iPhone share sheet.';
-  }else{
-   const url=URL.createObjectURL(blob);const a=document.createElement('a');
-   a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-   message.textContent=label+' downloaded.';
+async function shareOrDownload(blob, name, label){
+  const file = new File([blob], name, {type: 'image/jpeg'});
+  try{
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      await navigator.share({files: [file], title: name, text: label + ' · AOMSAMUT FILM LAB'});
+      message.textContent = label + ' ready. Choose Save Image in the share sheet.';
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      message.textContent = label + ' downloaded.';
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') message.textContent = label + ' remains in your Film Roll.';
+    else { console.error(e); message.textContent = 'Could not share this image. Please try again.'; }
   }
- }catch(e){
-  if(e.name==='AbortError')message.textContent=label+' remains in your Film Roll.';
-  else{console.error(e);message.textContent='Could not share this image. Please try again.';}
- }
 }
-$('galleryExpand').addEventListener('click',()=>{const expanded=$('gallery').classList.toggle('expanded');$('galleryExpand').textContent=expanded?'COLLAPSE':'VIEW ALL';});
-$('modalClose').addEventListener('click',closePhoto);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhoto();});
-$('photoModal').addEventListener('click',e=>{if(e.target===$('photoModal'))closePhoto();});
-$('modalSaveFilm').addEventListener('click',()=>selectedPhoto&&savePhotoVersion(selectedPhoto,'film'));
-$('modalSaveOriginal').addEventListener('click',()=>selectedPhoto&&savePhotoVersion(selectedPhoto,'original'));
-$('modalDelete').addEventListener('click',async()=>{
- if(!selectedPhoto)return;
- await deletePhoto(selectedPhoto);closePhoto();await renderGallery();message.textContent='Photograph deleted from your Film Roll.';
+
+$('galleryExpand').addEventListener('click', () => {
+  const expanded = $('gallery').classList.toggle('expanded');
+  $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
+});
+$('modalClose').addEventListener('click', closePhoto);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closePhoto();
+    closePanel();
+    setSettingsOpen(false);
+  }
+});
+$('photoModal').addEventListener('click', e => { if (e.target === $('photoModal')) closePhoto(); });
+$('modalSaveFilm').addEventListener('click', () => state.selectedPhoto && savePhotoVersion(state.selectedPhoto, 'film'));
+$('modalSaveOriginal').addEventListener('click', () => state.selectedPhoto && savePhotoVersion(state.selectedPhoto, 'original'));
+$('modalDelete').addEventListener('click', async () => {
+  if (!state.selectedPhoto) return;
+  await deletePhoto(state.selectedPhoto);
+  closePhoto();
+  await renderGallery();
+  message.textContent = 'Photograph deleted from your Film Roll.';
 });
 
+// Colour & film pipeline
 function values(){
- return Object.fromEntries(sliders.map(id=>[id,Number($(id).value)]));
+  return Object.fromEntries(sliders.map(id => [id, Number($(id).value)]));
 }
 function processFlatOriginalPixels(imageData){
- const d=imageData.data;
- // Strong, neutral LOG-inspired display transform for the saved original.
- // Lift the toe, compress the shoulder and lower chroma; do not add a film tint.
- // This is intentionally very flat-looking, but remains an 8-bit JPEG rendering,
- // not sensor RAW or a true camera LOG transfer function.
- const blackLift=0.17;
- const tonalRange=0.66;
- const saturation=0.72;
- for(let i=0;i<d.length;i+=4){
-  const r=d[i]/255;
-  const g=d[i+1]/255;
-  const b=d[i+2]/255;
-  let rr=blackLift+tonalRange*r;
-  let gg=blackLift+tonalRange*g;
-  let bb=blackLift+tonalRange*b;
-  // Keep RGB channels neutral and preserve a little natural colour separation.
-  const y=0.2126*rr+0.7152*gg+0.0722*bb;
-  rr=y+(rr-y)*saturation;
-  gg=y+(gg-y)*saturation;
-  bb=y+(bb-y)*saturation;
-  d[i]=Math.round(Math.max(0,Math.min(1,rr))*255);
-  d[i+1]=Math.round(Math.max(0,Math.min(1,gg))*255);
-  d[i+2]=Math.round(Math.max(0,Math.min(1,bb))*255);
- }
- return imageData;
-}
-function updateLabels(){
- const v=values();
- $('exposureValue').textContent=(v.exposure>0?'+':'')+v.exposure.toFixed(1);
- $('warmthValue').textContent=(v.warmth>0?'+':'')+v.warmth;
- $('saturationValue').textContent=v.saturation+'%';
- $('grainValue').textContent=v.grain+'%';
- $('contrastValue').textContent=v.contrast+'%';
- $('temperatureValue').textContent=Math.round(v.temperature)+' K';
- $('tintValue').textContent=(v.tint>0?'+':'')+v.tint;
- if($('temperatureValueDrawer'))$('temperatureValueDrawer').textContent=Math.round(v.temperature)+' K';
- if($('tintValueDrawer'))$('tintValueDrawer').textContent=(v.tint>0?'+':'')+v.tint;
-}
-// One pixel-processing pipeline powers both the live preview and saved JPEG.
-// The preview is rendered at a smaller resolution for smooth performance on iPhone.
-function filmProfile() {
- // Stronger stock-inspired grades. The original/flat JPEG branch is separate
- // and is not changed by these profiles.
- const profiles = {
-  gold:      {warmth:1.25,saturation:1.105,contrast:1.075,green:0.005,blue:-0.025,fade:0.008,highlightWarmth:1.55,shadowCool:0.16,shoulder:0.135,toe:0.018,grain:0},
-  ultra:     {warmth:1.00,saturation:1.175,contrast:1.115,green:0.025,blue:-0.055,fade:0.004,highlightWarmth:1.15,shadowCool:0.13,shoulder:0.105,toe:0.012,grain:0},
-  fuji:      {warmth:0.10,saturation:1.105,contrast:1.055,green:0.075,blue:0.17,fade:0.014,highlightWarmth:0.30,shadowCool:0.48,shoulder:0.135,toe:0.020,grain:0},
-  chrome:    {warmth:-0.30,saturation:0.835,contrast:1.185,green:0.12,blue:0.29,fade:0.020,highlightWarmth:0.12,shadowCool:0.78,shoulder:0.115,toe:0.022,grain:0},
-  portra:    {warmth:0.95,saturation:1.035,contrast:1.025,green:0.008,blue:0.012,fade:0.018,highlightWarmth:1.10,shadowCool:0.18,shoulder:0.18,toe:0.030,grain:0},
-  portra800: {warmth:1.28,saturation:1.055,contrast:1.095,green:0.018,blue:-0.015,fade:0.010,highlightWarmth:1.38,shadowCool:0.25,shoulder:0.15,toe:0.018,grain:0},
-  fuji400h:  {warmth:0.12,saturation:1.015,contrast:0.965,green:0.095,blue:0.16,fade:0.026,highlightWarmth:0.26,shadowCool:0.42,shoulder:0.175,toe:0.032,grain:0},
-  ektar:     {warmth:0.12,saturation:1.235,contrast:1.145,green:0.025,blue:0.075,fade:0.003,highlightWarmth:0.20,shadowCool:0.10,shoulder:0.09,toe:0.009,grain:0}
- };
- return profiles[current] || profiles.gold;
-}
-function currentSettings() {
- const v=values(), p=filmProfile();
- return {
-  exposure: Math.pow(2,v.exposure),
-  warmth: p.warmth + v.warmth,
-  saturation: p.saturation * (v.saturation/100),
-  contrast: p.contrast * (v.contrast/100),
-  grain: Math.max(0, v.grain),
-  temperature: v.temperature,
-  tint: v.tint,
-  green: p.green,
-  blue: p.blue,
-  fade: p.fade,
-  highlightWarmth: p.highlightWarmth,
-  shadowCool: p.shadowCool,
-  shoulder: p.shoulder,
-  toe: p.toe
- };
-}
-function processFilmPixels(imageData, settings, seed=1) {
- const d=imageData.data, s=settings;
- const exposure=s.exposure||1;
- const saturation=s.saturation||1;
- const contrast=s.contrast||1;
- const warmth=s.warmth||0;
- const fade=Math.max(0,s.fade||0);
- const grainAmount=Math.max(0,s.grain||0);
- const tempShift=((s.temperature||5500)-5500)/1000;
- const tint=s.tint||0;
- const greenBias=s.green||0;
- const blueBias=s.blue||0;
- const hiWarm=s.highlightWarmth||0;
- const shadowCool=s.shadowCool||0;
- const shoulder=s.shoulder||0;
- const toe=s.toe||0;
- let noiseSeed=(seed|0)||1;
- const clamp=v=>v<0?0:(v>1?1:v);
-
- for(let i=0;i<d.length;i+=4){
-  let r=d[i]*exposure;
-  let g=d[i+1]*exposure;
-  let b=d[i+2]*exposure;
-
-  // Luminance masks let each stock colour the highlights and shadows
-  // differently, rather than applying one uniform warm/cool overlay.
-  let y=(0.2126*r+0.7152*g+0.0722*b)/255;
-  const shadows=clamp((0.62-y)*1.75);
-  const highlights=clamp((y-0.28)*1.65);
-  const midtones=clamp(1-Math.abs(y-0.48)*1.85);
-
-  const warm=(warmth*2.15)+(tempShift*1.3);
-  r += warm + hiWarm*6.6*highlights - shadowCool*1.3*shadows;
-  g += greenBias*7.5*midtones + tint*0.42 + hiWarm*0.45*highlights;
-  b += -warm*0.78 + blueBias*6.2*midtones + shadowCool*7.2*shadows - hiWarm*2.4*highlights;
-
-  // Per-stock contrast around a photographic mid-grey.
-  r=118+(r-118)*contrast;
-  g=118+(g-118)*contrast;
-  b=118+(b-118)*contrast;
-
-  // Gentle toe and shoulder: deeper film blacks while retaining highlight detail.
-  const tone=(value)=>{
-   let x=value/255;
-   if(x<0.22) x+=toe*(0.22-x)*3.0;
-   if(x>0.68){
-    const t=x-0.68;
-    x=0.68+t/(1+shoulder*t*5.0);
-   }
-   x=x*(1-fade*0.70)+0.5*fade*0.70;
-   return x*255;
-  };
-  r=tone(r);g=tone(g);b=tone(b);
-
-  // Film-stock saturation. Chrome deliberately mutes colour while keeping
-  // strong tonal separation; Ektar/Ultramax carry more vivid colour.
-  const lum=0.2126*r+0.7152*g+0.0722*b;
-  r=lum+(r-lum)*saturation;
-  g=lum+(g-lum)*saturation;
-  b=lum+(b-lum)*saturation;
-
-  // Grain is opt-in via the grain slider only. Film stocks add no surprise noise.
-  if(grainAmount>0){
-   noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)|0;
-   const n=((noiseSeed>>>0)/4294967295-0.5)*Math.min(18,grainAmount)*0.30;
-   r+=n;g+=n;b+=n;
+  const d = imageData.data;
+  const blackLift = 0.17, tonalRange = 0.66, saturation = 0.72;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = blackLift + tonalRange * (d[i] / 255);
+    let g = blackLift + tonalRange * (d[i+1] / 255);
+    let b = blackLift + tonalRange * (d[i+2] / 255);
+    const y = 0.2126*r + 0.7152*g + 0.0722*b;
+    r = y + (r - y) * saturation;
+    g = y + (g - y) * saturation;
+    b = y + (b - y) * saturation;
+    d[i] = Math.round(Math.max(0, Math.min(1, r)) * 255);
+    d[i+1] = Math.round(Math.max(0, Math.min(1, g)) * 255);
+    d[i+2] = Math.round(Math.max(0, Math.min(1, b)) * 255);
   }
-
-  d[i]=clamp(r/255)*255;
-  d[i+1]=clamp(g/255)*255;
-  d[i+2]=clamp(b/255)*255;
- }
- return imageData;
+  return imageData;
 }
+function currentSettings(){
+  const v = values();
+  const p = profiles[state.recipe] || profiles.gold;
+  const isNatural = state.processing === 'natural';
+  return {
+    exposure: Math.pow(2, v.exposure),
+    warmth: isNatural ? v.warmth : (p.warmth + v.warmth),
+    saturation: isNatural ? (v.saturation / 100) : (p.saturation * (v.saturation / 100)),
+    contrast: isNatural ? (v.contrast / 100) : (p.contrast * (v.contrast / 100)),
+    grain: Math.max(0, v.grain),
+    temperature: v.temperature,
+    tint: v.tint,
+    green: isNatural ? 0 : p.green,
+    blue: isNatural ? 0 : p.blue,
+    fade: isNatural ? 0 : p.fade,
+    highlightWarmth: isNatural ? 0 : p.highlightWarmth,
+    shadowCool: isNatural ? 0 : p.shadowCool,
+    shoulder: isNatural ? 0 : p.shoulder,
+    toe: isNatural ? 0 : p.toe
+  };
+}
+function parseCubeLut(text){
+  const rows = [];
+  let size = 0;
+  for (const raw of text.split(/
+?
+/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts[0] === 'LUT_3D_SIZE') { size = Number(parts[1]); continue; }
+    if (['TITLE','DOMAIN_MIN','DOMAIN_MAX','LUT_1D_SIZE'].includes(parts[0])) continue;
+    if (parts.length >= 3 && parts.slice(0,3).every(x => Number.isFinite(Number(x)))) {
+      rows.push(parts.slice(0,3).map(Number));
+    }
+  }
+  if (!size || size < 2 || size > 65 || rows.length !== size**3) throw new Error('Invalid 3D LUT');
+  return {size, data: rows};
+}
+function applyLutToRgb(r, g, b){
+  const lut = state.lut;
+  if (!lut || state.lutIntensity <= 0) return [r, g, b];
+  const n = lut.size - 1;
+  const x = Math.max(0, Math.min(1, r / 255)) * n;
+  const y = Math.max(0, Math.min(1, g / 255)) * n;
+  const z = Math.max(0, Math.min(1, b / 255)) * n;
+  const x0 = Math.floor(x), y0 = Math.floor(y), z0 = Math.floor(z);
+  const x1 = Math.min(n, x0 + 1), y1 = Math.min(n, y0 + 1), z1 = Math.min(n, z0 + 1);
+  const fx = x - x0, fy = y - y0, fz = z - z0;
+  const at = (ix, iy, iz) => lut.data[iz*lut.size*lut.size + iy*lut.size + ix];
+  const mix = (a, b, t) => a + (b - a) * t;
+  const c00 = at(x0,y0,z0), c10 = at(x1,y0,z0), c01 = at(x0,y1,z0), c11 = at(x1,y1,z0);
+  const c0  = at(x0,y0,z1), c1  = at(x1,y0,z1), c2  = at(x0,y1,z1), c3  = at(x1,y1,z1);
+  const out = [];
+  for (let k = 0; k < 3; k++) {
+    const a = mix(mix(c00[k], c10[k], fx), mix(c01[k], c11[k], fx), fy);
+    const bVal = mix(mix(c0[k], c1[k], fx), mix(c2[k], c3[k], fx), fy);
+    out.push(mix([r,g,b][k], mix(a, bVal, fz) * 255, state.lutIntensity / 100));
+  }
+  return out;
+}
+function processFilmPixels(imageData, settings, seed=1, applyLut=true){
+  const d = imageData.data;
+  const exposure = settings.exposure || 1;
+  const saturation = settings.saturation || 1;
+  const contrast = settings.contrast || 1;
+  const warmth = settings.warmth || 0;
+  const fade = Math.max(0, settings.fade || 0);
+  const grainAmount = Math.max(0, settings.grain || 0);
+  const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
+  const tint = settings.tint || 0;
+  const greenBias = settings.green || 0;
+  const blueBias = settings.blue || 0;
+  const hiWarm = settings.highlightWarmth || 0;
+  const shadowCool = settings.shadowCool || 0;
+  const shoulder = settings.shoulder || 0;
+  const toe = settings.toe || 0;
+  let noiseSeed = (seed | 0) || 1;
+  const clamp = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i] * exposure;
+    let g = d[i+1] * exposure;
+    let b = d[i+2] * exposure;
+
+    const y = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+    const shadows = clamp((0.62 - y) * 1.75);
+    const highlights = clamp((y - 0.28) * 1.65);
+    const midtones = clamp(1 - Math.abs(y - 0.48) * 1.85);
+
+    const warm = (warmth * 2.15) + (tempShift * 1.3);
+    r += warm + hiWarm*6.6*highlights - shadowCool*1.3*shadows;
+    g += greenBias*7.5*midtones + tint*0.42 + hiWarm*0.45*highlights;
+    b += -warm*0.78 + blueBias*6.2*midtones + shadowCool*7.2*shadows - hiWarm*2.4*highlights;
+
+    r = 118 + (r - 118) * contrast;
+    g = 118 + (g - 118) * contrast;
+    b = 118 + (b - 118) * contrast;
+
+    const tone = value => {
+      let x = value / 255;
+      if (x < 0.22) x += toe * (0.22 - x) * 3.0;
+      if (x > 0.68) {
+        const t = x - 0.68;
+        x = 0.68 + t / (1 + shoulder * t * 5.0);
+      }
+      x = x * (1 - fade * 0.70) + 0.5 * fade * 0.70;
+      return x * 255;
+    };
+    r = tone(r); g = tone(g); b = tone(b);
+
+    const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+    r = lum + (r - lum) * saturation;
+    g = lum + (g - lum) * saturation;
+    b = lum + (b - lum) * saturation;
+
+    if (grainAmount > 0) {
+      noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
+      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, grainAmount) * 0.30;
+      r += n; g += n; b += n;
+    }
+
+    if (applyLut && state.lut && state.lutIntensity > 0) {
+      const c = applyLutToRgb(clamp(r/255)*255, clamp(g/255)*255, clamp(b/255)*255);
+      r = c[0]; g = c[1]; b = c[2];
+    }
+
+    d[i] = clamp(r / 255) * 255;
+    d[i+1] = clamp(g / 255) * 255;
+    d[i+2] = clamp(b / 255) * 255;
+  }
+  return imageData;
+}
+
 function updateLabels(){
- const v=values();
- $('exposureValue').textContent=(v.exposure>0?'+':'')+v.exposure.toFixed(1);
- $('warmthValue').textContent=(v.warmth>0?'+':'')+v.warmth;
- $('saturationValue').textContent=v.saturation+'%';
- $('grainValue').textContent=v.grain+'%';
- $('contrastValue').textContent=v.contrast+'%';
- $('temperatureValue').textContent=Math.round(v.temperature)+' K';
- $('tintValue').textContent=(v.tint>0?'+':'')+v.tint;
- if($('temperatureValueDrawer'))$('temperatureValueDrawer').textContent=Math.round(v.temperature)+' K';
- if($('tintValueDrawer'))$('tintValueDrawer').textContent=(v.tint>0?'+':'')+v.tint;
+  const v = values();
+  $('exposureValue').textContent = (v.exposure > 0 ? '+' : '') + v.exposure.toFixed(1);
+  $('warmthValue').textContent = (v.warmth > 0 ? '+' : '') + v.warmth;
+  $('saturationValue').textContent = v.saturation + '%';
+  $('grainValue').textContent = v.grain + '%';
+  $('contrastValue').textContent = v.contrast + '%';
+  $('temperatureValue').textContent = Math.round(v.temperature) + ' K';
+  $('tintValue').textContent = (v.tint > 0 ? '+' : '') + v.tint;
+  $('temperatureValueDrawer').textContent = Math.round(v.temperature) + ' K';
+  $('tintValueDrawer').textContent = (v.tint > 0 ? '+' : '') + v.tint;
+}
+function updateExposureReadouts(){
+  const track = state.stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.() || {};
+  const st = track?.getSettings?.() || {};
+  $('evReadout').textContent = Number($('ev').value || 0).toFixed(1);
+  $('wheelEV').textContent = Number($('exposure').value || 0).toFixed(1);
+  $('ssReadout').textContent = st.exposureTime ? `1/${Math.round(1 / st.exposureTime)}` : (caps.exposureTime ? 'AUTO' : 'AUTO');
+  $('isoReadout').textContent = st.iso ? String(Math.round(st.iso)) : 'AUTO';
+  $('meterValue').textContent = state.stream ? 'LIVE' : '—';
+  $('resolutionReadout').textContent = st.width ? `${st.width} × ${st.height}` : 'WAITING FOR CAMERA';
+  $('resolutionSetting').textContent = st.width ? `${st.width} × ${st.height}` : 'Available after camera starts';
+  $('topFormat').textContent = `JPEG · ${st.width ? Math.round(st.width * st.height / 1e6) + ' MP' : '— MP'} · ${state.aspect}`;
 }
 function updatePreview(){
- $('grainPreview').style.opacity='0';
- updateLabels();
- if(typeof persistCameraPrefs==='function')persistCameraPrefs();
+  $('grainPreview').style.opacity = '0';
+  updateLabels();
+  updateExposureReadouts();
+  persistCameraPrefs();
 }
 function renderLivePreview(){
- if(!stream || video.readyState<2 || !video.videoWidth) return;
- // Render a sharper 3:4 preview. The previous 360x480 buffer was too small
- // for a modern iPhone display and looked visibly soft when enlarged.
- const maxPreviewHeight=720;
- const sourceWidth=video.videoWidth, sourceHeight=video.videoHeight;
- const selected=$('aspectRatio')?.value||'3/4';
- const [aspectW,aspectH]=selected.split('/').map(Number);
- const targetRatio=aspectW/aspectH;
- const sourceRatio=sourceWidth/sourceHeight;
- let cropWidth=sourceWidth, cropHeight=sourceHeight;
- if(sourceRatio>targetRatio) cropWidth=sourceHeight*targetRatio;
- else cropHeight=sourceWidth/targetRatio;
- const scale=Math.min(1,maxPreviewHeight/cropHeight);
- const w=Math.max(1,Math.round(cropWidth*scale));
- const h=Math.max(1,Math.round(cropHeight*scale));
- if(previewCanvas.width!==w || previewCanvas.height!==h){
-  previewCanvas.width=w; previewCanvas.height=h;
- }
- const vw=video.videoWidth, vh=video.videoHeight, target=targetRatio, source=vw/vh;
- let sx=0,sy=0,sw=vw,sh=vh;
- if(source>target){sw=vh*target;sx=(vw-sw)/2;}
- else{sh=vw/target;sy=(vh-sh)/2;}
- previewCtx.drawImage(video,sx,sy,sw,sh,0,0,w,h);
- try{
-  const frame=previewCtx.getImageData(0,0,w,h);
-  processFilmPixels(frame,currentSettings(),7);
-  previewCtx.putImageData(frame,0,0);
- }catch(e){console.warn('Live film preview processing failed',e);}
+  if (!state.stream || video.readyState < 2 || !video.videoWidth) return;
+  const [rw, rh] = state.aspect.split('/').map(Number);
+  const ratio = rw / rh;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const source = vw / vh;
+  let sx = 0, sy = 0, sw = vw, sh = vh;
+  if (source > ratio) { sw = vh * ratio; sx = (vw - sw) / 2; }
+  else { sh = vw / ratio; sy = (vh - sh) / 2; }
+  const maxPreviewHeight = 720;
+  const scale = Math.min(1, maxPreviewHeight / sh);
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+  if (previewCanvas.width !== w || previewCanvas.height !== h) {
+    previewCanvas.width = w;
+    previewCanvas.height = h;
+  }
+  previewCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+  try {
+    const frame = previewCtx.getImageData(0, 0, w, h);
+    processFilmPixels(frame, currentSettings(), 7, true);
+    previewCtx.putImageData(frame, 0, 0);
+  } catch (e) {
+    console.warn('Live film preview processing failed', e);
+  }
 }
 function startPreviewLoop(){
- if(previewTimer) clearInterval(previewTimer);
- renderLivePreview();
- previewTimer=setInterval(renderLivePreview,600);
+  if (state.previewTimer) clearInterval(state.previewTimer);
+  renderLivePreview();
+  state.previewTimer = setInterval(renderLivePreview, 600);
 }
+
 function selectRecipe(key){
- current=key;
- const r=recipes[key];
- $('recipeTitle').textContent=r.name;
- $('recipeDesc').textContent=r.desc;
- $('viewRecipe').textContent=r.name.toUpperCase();
- $('recipeCount').textContent=String(Object.keys(recipes).indexOf(key)+1).padStart(2,'0')+' / '+String(Object.keys(recipes).length).padStart(2,'0');
- document.querySelectorAll('.recipe').forEach(b=>b.classList.toggle('active',b.dataset.recipe===key));
- $('warmth').value=r.warm;
- $('saturation').value=r.sat;
- $('contrast').value=r.con;
- updatePreview();
+  if (!recipes[key]) return;
+  state.recipe = key;
+  const r = recipes[key];
+  $('recipeTitle').textContent = r.name;
+  $('recipeDesc').textContent = r.desc;
+  $('viewRecipe').textContent = r.name.toUpperCase();
+  const keys = Object.keys(recipes);
+  $('recipeCount').textContent = String(keys.indexOf(key) + 1).padStart(2, '0') + ' / ' + String(keys.length).padStart(2, '0');
+  document.querySelectorAll('.recipe').forEach(b => b.classList.toggle('active', b.dataset.recipe === key));
+  $('warmth').value = r.warm;
+  $('saturation').value = r.sat;
+  $('contrast').value = r.con;
+  updatePreview();
 }
-document.querySelectorAll('.recipe').forEach(b=>b.addEventListener('click',()=>selectRecipe(b.dataset.recipe)));
-sliders.forEach(id=>$(id).addEventListener('input',updatePreview));
+
+document.querySelectorAll('.recipe').forEach(b => b.addEventListener('click', () => selectRecipe(b.dataset.recipe)));
+sliders.forEach(id => $(id).addEventListener('input', updatePreview));
+
 function syncWhiteBalance(source){
- const temp=Number(source==='drawer'?$('temperatureDrawer').value:$('temperature').value);
- const tint=Number(source==='drawer'?$('tintDrawer').value:$('tint').value);
- $('temperature').value=temp;$('temperatureDrawer').value=temp;
- $('tint').value=tint;$('tintDrawer').value=tint;
- $('awbBtn').classList.remove('active');
- updatePreview();persistCameraPrefs();
+  const temp = Number(source === 'drawer' ? $('temperatureDrawer').value : $('temperature').value);
+  const tint = Number(source === 'drawer' ? $('tintDrawer').value : $('tint').value);
+  $('temperature').value = temp;
+  $('temperatureDrawer').value = temp;
+  $('tint').value = tint;
+  $('tintDrawer').value = tint;
+  $('awbBtn').classList.remove('active');
+  updatePreview();
 }
-$('temperature').addEventListener('input',()=>syncWhiteBalance('main'));
-$('tint').addEventListener('input',()=>syncWhiteBalance('main'));
-$('temperatureDrawer').addEventListener('input',()=>syncWhiteBalance('drawer'));
-$('tintDrawer').addEventListener('input',()=>syncWhiteBalance('drawer'));
-$('awbBtn').addEventListener('click',()=>{
- $('temperature').value=$('temperatureDrawer').value=5500;
- $('tint').value=$('tintDrawer').value=0;
- $('awbBtn').classList.add('active');
- updatePreview();persistCameraPrefs();
+$('temperature').addEventListener('input', () => syncWhiteBalance('main'));
+$('tint').addEventListener('input', () => syncWhiteBalance('main'));
+$('temperatureDrawer').addEventListener('input', () => syncWhiteBalance('drawer'));
+$('tintDrawer').addEventListener('input', () => syncWhiteBalance('drawer'));
+$('awbBtn').addEventListener('click', () => {
+  $('temperature').value = $('temperatureDrawer').value = 5500;
+  $('tint').value = $('tintDrawer').value = 0;
+  $('awbBtn').classList.add('active');
+  updatePreview();
 });
+
 function persistCameraPrefs(){
- try{localStorage.setItem('aomsamutFilmLabPrefs',JSON.stringify({recipe:current,values:values(),gridOn,jpegQuality}));}catch(e){console.warn('Could not persist camera preferences',e);}
+  try {
+    if (!$('preserveSettings')?.checked) return;
+    localStorage.setItem('aomsamutFilmLabPrefs', JSON.stringify({
+      recipe: state.recipe,
+      values: values(),
+      gridOn: state.gridOn,
+      jpegQuality: state.jpegQuality,
+      aspect: state.aspect
+    }));
+  } catch (e) {
+    console.warn('Could not persist camera preferences', e);
+  }
 }
 function restoreCameraPrefs(){
- try{
-  const saved=JSON.parse(localStorage.getItem('aomsamutFilmLabPrefs')||'null');if(!saved)return;
-  if(saved.recipe&&recipes[saved.recipe])selectRecipe(saved.recipe);
-  if(saved.values)Object.entries(saved.values).forEach(([id,val])=>{if($(id))$(id).value=val;});
-  // V16: never restore legacy artificial grain. User can add it manually if desired.
-  $('grain').value=0;
-  if(typeof saved.gridOn==='boolean'){gridOn=saved.gridOn;$('grid').style.display=gridOn?'block':'none';$('gridBtn').textContent='GRID '+(gridOn?'ON':'OFF');$('gridBtn').classList.toggle('active',gridOn);}
-  if(saved.jpegQuality)jpegQuality=saved.jpegQuality;
-  $('temperature').value=$('temperatureDrawer').value=$('temperature').value;
-  $('tint').value=$('tintDrawer').value=$('tint').value;
-  $('qualityBtn').textContent='JPEG · '+(jpegQuality>=0.98?'MAX':'BALANCED');
-  updatePreview();
- }catch(e){console.warn('Could not restore camera preferences',e);}
+  try {
+    const saved = JSON.parse(localStorage.getItem('aomsamutFilmLabPrefs') || 'null');
+    if (!saved) return;
+    if (saved.recipe && recipes[saved.recipe]) selectRecipe(saved.recipe);
+    if (saved.values) {
+      Object.entries(saved.values).forEach(([id, val]) => {
+        if ($(id)) $(id).value = val;
+      });
+    }
+    $('grain').value = 0;
+    if (typeof saved.gridOn === 'boolean') {
+      state.gridOn = saved.gridOn;
+      $('grid').style.display = state.gridOn ? 'block' : 'none';
+      $('gridBtn').classList.toggle('active', state.gridOn);
+    }
+    if (saved.jpegQuality) {
+      state.jpegQuality = saved.jpegQuality;
+      $('outputQuality').value = String(saved.jpegQuality);
+      $('qualityBtn').textContent = 'JPEG · ' + (state.jpegQuality >= 0.98 ? 'MAX' : state.jpegQuality >= 0.94 ? 'HIGH' : 'BALANCED');
+      $('qualityBtn').classList.toggle('active', state.jpegQuality >= 0.98);
+    }
+    if (saved.aspect) setAspect(saved.aspect);
+    $('temperatureDrawer').value = $('temperature').value;
+    $('tintDrawer').value = $('tint').value;
+    updatePreview();
+  } catch (e) {
+    console.warn('Could not restore camera preferences', e);
+  }
 }
-$('resetCameraBtn').addEventListener('click',()=>{
- $('zoom').value=$('zoom').min||1;$('ev').value=0;applyTrackConstraint('zoom',Number($('zoom').value));applyTrackConstraint('exposureCompensation',0);
- message.textContent='Camera controls returned to their available defaults.';
+
+$('reset').addEventListener('click', () => {
+  Object.entries(defaults).forEach(([id, val]) => { if ($(id)) $(id).value = val; });
+  $('temperatureDrawer').value = 5500;
+  $('tintDrawer').value = 0;
+  $('awbBtn').classList.add('active');
+  updatePreview();
 });
-$('openPhotoSettings').addEventListener('click',()=>{message.textContent='Photo output: JPEG from the iPhone camera stream (Safari does not expose sensor RAW/ProRAW). The app saves the finished film JPEG and very flat, LOG-inspired original JPEG. Film JPEG uses the selected one-touch stock profile.';});
-
-
-$('reset').addEventListener('click',()=>{
- Object.entries(defaults).forEach(([id,val])=>{if($(id))$(id).value=val;});
- $('temperatureDrawer').value=5500;$('tintDrawer').value=0;$('awbBtn').classList.add('active');
- updatePreview();
+$('resetCameraBtn').addEventListener('click', () => {
+  $('zoom').value = $('zoom').min || 1;
+  $('ev').value = 0;
+  applyTrackConstraint('zoom', Number($('zoom').value));
+  applyTrackConstraint('exposureCompensation', 0);
+  message.textContent = 'Camera controls returned to their available defaults.';
+});
+$('openPhotoSettings').addEventListener('click', () => {
+  message.textContent = 'Photo output: JPEG from the camera stream (browsers do not expose sensor RAW/ProRAW). Film look is applied automatically.';
 });
 
 function setControlSupport(){
- const track=stream?.getVideoTracks?.()[0]; if(!track)return;
- cameraCaps=track.getCapabilities?.()||{};
- const settings=track.getSettings?.()||{};
- const zoom=$('zoom'),ev=$('ev');
- if(cameraCaps.zoom){zoom.disabled=false;zoom.min=cameraCaps.zoom.min??1;zoom.max=cameraCaps.zoom.max??5;zoom.step=cameraCaps.zoom.step??0.1;zoom.value=settings.zoom??zoom.min;$('zoomValue').textContent=Number(zoom.value).toFixed(1)+'×';}
- else{zoom.disabled=true;$('zoomValue').textContent='N/A';}
- const ec=cameraCaps.exposureCompensation;
- if(ec){ev.disabled=false;ev.min=ec.min??-2;ev.max=ec.max??2;ev.step=ec.step??0.1;ev.value=settings.exposureCompensation??0;$('evValue').textContent=Number(ev.value).toFixed(1);}
- else{ev.disabled=true;$('evValue').textContent='N/A';}
- $('torchBtn').disabled=!cameraCaps.torch;$('torchBtn').textContent=cameraCaps.torch?(torchOn?'FLASH ON':'FLASH OFF'):'FLASH N/A';
- $('focusBtn').disabled=!(cameraCaps.focusMode?.length);
- focusModes=cameraCaps.focusMode||[];
- $('cameraModeLabel').textContent=settings.width?`${settings.width} × ${settings.height}`:'CAMERA READY';
- const notes=[];
- if(!cameraCaps.zoom)notes.push('zoom unavailable');if(!ec)notes.push('camera EV unavailable');if(!cameraCaps.torch)notes.push('flash/torch unavailable');
- $('cameraNote').textContent=notes.length?'Some hardware controls are not exposed by Safari on this device: '+notes.join(', ')+'. Film adjustments remain available.':'Supported camera controls are ready. Availability may change with the selected camera.';
+  const track = state.stream?.getVideoTracks?.()[0];
+  if (!track) return;
+  state.cameraCaps = track.getCapabilities?.() || {};
+  const settings = track.getSettings?.() || {};
+  const zoom = $('zoom'), ev = $('ev');
+
+  if (state.cameraCaps.zoom) {
+    zoom.disabled = false;
+    zoom.min = state.cameraCaps.zoom.min ?? 1;
+    zoom.max = state.cameraCaps.zoom.max ?? 5;
+    zoom.step = state.cameraCaps.zoom.step ?? 0.1;
+    zoom.value = settings.zoom ?? zoom.min;
+    $('zoomValue').textContent = Number(zoom.value).toFixed(1) + '×';
+  } else {
+    zoom.disabled = true;
+    $('zoomValue').textContent = 'N/A';
+  }
+
+  const ec = state.cameraCaps.exposureCompensation;
+  if (ec) {
+    ev.disabled = false;
+    ev.min = ec.min ?? -2;
+    ev.max = ec.max ?? 2;
+    ev.step = ec.step ?? 0.1;
+    ev.value = settings.exposureCompensation ?? 0;
+    $('evValue').textContent = Number(ev.value).toFixed(1);
+  } else {
+    ev.disabled = true;
+    $('evValue').textContent = 'N/A';
+  }
+
+  $('torchBtn').disabled = !state.cameraCaps.torch;
+  $('torchBtn').classList.toggle('active', state.torchOn);
+  $('focusBtn').disabled = !(state.cameraCaps.focusMode?.length);
+  state.focusModes = state.cameraCaps.focusMode || [];
+  $('cameraModeLabel').textContent = settings.width ? `${settings.width} × ${settings.height}` : 'CAMERA READY';
+
+  const notes = [];
+  if (!state.cameraCaps.zoom) notes.push('zoom unavailable');
+  if (!ec) notes.push('camera EV unavailable');
+  if (!state.cameraCaps.torch) notes.push('flash/torch unavailable');
+  $('cameraNote').textContent = notes.length
+    ? 'Some hardware controls are not exposed by Safari on this device: ' + notes.join(', ') + '. Film adjustments remain available.'
+    : 'Supported camera controls are ready. Availability may change with the selected camera.';
+  updateExposureReadouts();
 }
-async function applyTrackConstraint(name,value){
- const track=stream?.getVideoTracks?.()[0];if(!track)return false;
- try{await track.applyConstraints({advanced:[{[name]:value}]});return true;}
- catch(e){console.warn('Camera constraint unavailable',name,e);message.textContent='This camera control is not supported by the active iPhone camera.';return false;}
+
+async function applyTrackConstraint(name, value){
+  const track = state.stream?.getVideoTracks?.()[0];
+  if (!track) return false;
+  try {
+    await track.applyConstraints({advanced: [{[name]: value}]});
+    return true;
+  } catch (e) {
+    console.warn('Camera constraint unavailable', name, e);
+    message.textContent = 'This camera control is not supported by the active camera.';
+    return false;
+  }
 }
-$('zoom').addEventListener('input',async()=>{ $('zoomValue').textContent=Number($('zoom').value).toFixed(1)+'×';await applyTrackConstraint('zoom',Number($('zoom').value));});
-$('ev').addEventListener('input',async()=>{ $('evValue').textContent=(Number($('ev').value)>0?'+':'')+Number($('ev').value).toFixed(1);await applyTrackConstraint('exposureCompensation',Number($('ev').value));});
-$('torchBtn').addEventListener('click',async()=>{if(!cameraCaps.torch)return;const next=!torchOn;if(await applyTrackConstraint('torch',next)){torchOn=next;$('torchBtn').textContent='FLASH '+(torchOn?'ON':'OFF');$('torchBtn').classList.toggle('active',torchOn);}});
-$('gridBtn').addEventListener('click',()=>{gridOn=!gridOn;$('grid').style.display=gridOn?'block':'none';$('gridBtn').textContent='GRID '+(gridOn?'ON':'OFF');$('gridBtn').classList.toggle('active',gridOn);});
-$('timerBtn').addEventListener('click',()=>{const options=[0,3,10];selfTimer=options[(options.indexOf(selfTimer)+1)%options.length];$('timerBtn').textContent='TIMER · '+(selfTimer?selfTimer+'s':'OFF');$('timerCycleBtn').textContent='SELF TIMER · '+selfTimer+'s';});
-$('timerCycleBtn').addEventListener('click',()=>$('timerBtn').click());
-$('focusBtn').addEventListener('click',async()=>{if(!focusModes.length)return;focusModeIndex=(focusModeIndex+1)%focusModes.length;const mode=focusModes[focusModeIndex];if(await applyTrackConstraint('focusMode',mode))$('focusBtn').textContent='FOCUS · '+mode.toUpperCase();});
-$('qualityBtn').addEventListener('click',()=>{jpegQuality=jpegQuality>=0.98?0.94:0.98;$('qualityBtn').textContent='JPEG · '+(jpegQuality>=0.98?'MAX':'BALANCED');$('qualityBtn').classList.toggle('active',jpegQuality>=0.98);});
+
+$('zoom').addEventListener('input', async () => {
+  $('zoomValue').textContent = Number($('zoom').value).toFixed(1) + '×';
+  await applyTrackConstraint('zoom', Number($('zoom').value));
+});
+$('ev').addEventListener('input', async () => {
+  $('evValue').textContent = (Number($('ev').value) > 0 ? '+' : '') + Number($('ev').value).toFixed(1);
+  await applyTrackConstraint('exposureCompensation', Number($('ev').value));
+  updateExposureReadouts();
+});
+$('torchBtn').addEventListener('click', async () => {
+  if (!state.cameraCaps.torch) return;
+  const next = !state.torchOn;
+  if (await applyTrackConstraint('torch', next)) {
+    state.torchOn = next;
+    $('torchBtn').classList.toggle('active', state.torchOn);
+  }
+});
+$('gridBtn').addEventListener('click', () => {
+  state.gridOn = !state.gridOn;
+  $('grid').style.display = state.gridOn ? 'block' : 'none';
+  $('gridBtn').classList.toggle('active', state.gridOn);
+  persistCameraPrefs();
+});
+$('timerBtn').addEventListener('click', () => {
+  const options = [0, 3, 10];
+  state.selfTimer = options[(options.indexOf(state.selfTimer) + 1) % options.length];
+  $('timerBtn').textContent = 'TIMER · ' + (state.selfTimer ? state.selfTimer + 's' : 'OFF');
+  $('timerCycleBtn').textContent = 'SELF TIMER · ' + state.selfTimer + 's';
+});
+$('timerCycleBtn').addEventListener('click', () => $('timerBtn').click());
+$('focusBtn').addEventListener('click', async () => {
+  if (!state.focusModes.length) return;
+  state.focusModeIndex = (state.focusModeIndex + 1) % state.focusModes.length;
+  const mode = state.focusModes[state.focusModeIndex];
+  if (await applyTrackConstraint('focusMode', mode)) {
+    $('focusBtn').textContent = 'FOCUS · ' + mode.toUpperCase();
+    $('focusReadout').textContent = 'AF · ' + mode.toUpperCase();
+  }
+});
+$('qualityBtn').addEventListener('click', () => {
+  state.jpegQuality = state.jpegQuality >= 0.98 ? 0.94 : 0.98;
+  $('outputQuality').value = String(state.jpegQuality);
+  const label = state.jpegQuality >= 0.98 ? 'MAX' : 'HIGH';
+  $('qualityBtn').textContent = 'JPEG · ' + label;
+  $('qualityBtn').classList.toggle('active', state.jpegQuality >= 0.98);
+  persistCameraPrefs();
+});
 
 async function startCamera(){
- if(!navigator.mediaDevices?.getUserMedia){
-  message.textContent='Camera requires Safari or Chrome on a secure HTTPS website.';return;
- }
- try{
-  if(stream)stream.getTracks().forEach(t=>t.stop());
-  stream=await navigator.mediaDevices.getUserMedia({
-   audio:false,video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:30,max:30}}
-  });
-  video.srcObject=stream;
-  await video.play();
-  torchOn=false;$('torchBtn').textContent='FLASH OFF';$('torchBtn').classList.remove('active');
-  setControlSupport();
-  // Ask the active iPhone camera for continuous focus/exposure/white balance
-  // when Safari exposes these controls. Unsupported modes are safely ignored.
-  try{
-   const caps=stream.getVideoTracks()[0]?.getCapabilities?.()||{};
-   const advanced={};
-   if(caps.focusMode?.includes('continuous'))advanced.focusMode='continuous';
-   if(caps.exposureMode?.includes('continuous'))advanced.exposureMode='continuous';
-   if(caps.whiteBalanceMode?.includes('continuous'))advanced.whiteBalanceMode='continuous';
-   if(Object.keys(advanced).length)await stream.getVideoTracks()[0].applyConstraints({advanced:[advanced]});
-  }catch(e){console.info('Some automatic camera controls are managed by Safari.',e);}
-  video.style.display='block';
-  previewCanvas.style.display='block';
-  $('placeholder').style.display='none';
-  $('status').textContent='CAMERA READY';$('start').innerHTML='RESTART<br>CAMERA';
-  message.textContent='Choose a recipe, adjust your film and take a photograph.';
-  updatePreview();
-  startPreviewLoop();
- }catch(e){
-  console.error(e);
-  $('status').textContent='CAMERA OFF';
-  message.textContent='Camera permission unavailable. Check your browser camera settings.';
- }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    message.textContent = 'Camera requires Safari or Chrome on a secure HTTPS website.';
+    return;
+  }
+  try {
+    if (state.stream) state.stream.getTracks().forEach(t => t.stop());
+    state.stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: {ideal: state.facing},
+        width: {ideal: 3840},
+        height: {ideal: 2160},
+        frameRate: {ideal: 30, max: 30}
+      }
+    });
+    video.srcObject = state.stream;
+    await video.play();
+    state.torchOn = false;
+    setControlSupport();
+    try {
+      const caps = state.stream.getVideoTracks()[0]?.getCapabilities?.() || {};
+      const advanced = {};
+      if (caps.focusMode?.includes('continuous')) advanced.focusMode = 'continuous';
+      if (caps.exposureMode?.includes('continuous')) advanced.exposureMode = 'continuous';
+      if (caps.whiteBalanceMode?.includes('continuous')) advanced.whiteBalanceMode = 'continuous';
+      if (Object.keys(advanced).length) {
+        await state.stream.getVideoTracks()[0].applyConstraints({advanced: [advanced]});
+      }
+    } catch (e) {
+      console.info('Some automatic camera controls are managed by Safari.', e);
+    }
+    video.style.display = 'block';
+    previewCanvas.style.display = 'block';
+    $('placeholder').style.display = 'none';
+    $('status').textContent = 'CAMERA READY';
+    $('start').innerHTML = 'RESTART<br>CAMERA';
+    message.textContent = 'Choose a recipe, adjust your film and take a photograph.';
+    updatePreview();
+    startPreviewLoop();
+  } catch (e) {
+    console.error(e);
+    $('status').textContent = 'CAMERA OFF';
+    message.textContent = 'Camera permission unavailable. Check your browser camera settings.';
+  }
 }
-// V3 binds the start action after its camera-mode wrapper is installed.
-$('flip').addEventListener('click',async()=>{
- facing=facing==='environment'?'user':'environment';
- if(stream)await startCamera();
- else message.textContent='Camera direction selected. Start the camera.';
+
+$('flip').addEventListener('click', async () => {
+  state.facing = state.facing === 'environment' ? 'user' : 'environment';
+  if (state.stream) await startCamera();
+  else message.textContent = 'Camera direction selected. Start the camera.';
 });
 
-async function canvasBlob(targetCanvas, quality=jpegQuality) {
- return new Promise(resolve=>targetCanvas.toBlob(resolve,'image/jpeg',quality));
+async function canvasBlob(targetCanvas, quality=state.jpegQuality){
+  return new Promise(resolve => targetCanvas.toBlob(resolve, 'image/jpeg', quality));
 }
+async function processCanvasInTiles(targetCanvas, settings, seed=7){
+  const targetCtx = targetCanvas.getContext('2d', {willReadFrequently: true});
+  const tileHeight = 384;
+  for (let y = 0; y < targetCanvas.height; y += tileHeight) {
+    const h = Math.min(tileHeight, targetCanvas.height - y);
+    const frame = targetCtx.getImageData(0, y, targetCanvas.width, h);
+    processFilmPixels(frame, settings, seed + Math.floor(y / tileHeight), state.lutMode === 'baked');
+    targetCtx.putImageData(frame, 0, y);
+    if (y + tileHeight < targetCanvas.height) await new Promise(resolve => setTimeout(resolve, 0));
+  }
+}
+async function getOptionalLocation(){
+  if (!$('geotagging')?.checked || !navigator.geolocation) return null;
+  return new Promise(resolve => navigator.geolocation.getCurrentPosition(
+    p => resolve({latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy}),
+    () => resolve(null),
+    {enableHighAccuracy: false, timeout: 5000, maximumAge: 60000}
+  ));
+}
+function playShutterClick(){
+  if (!$('shutterSound')?.checked) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const a = new AC(), o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = 880;
+    g.gain.value = 0.025;
+    o.connect(g);
+    g.connect(a.destination);
+    o.start();
+    o.stop(a.currentTime + 0.045);
+    o.onended = () => a.close();
+  } catch (e) {}
+}
+
 async function takePhoto(){
- if(shutterBusy)return;
- if(!stream||video.readyState<2){
-  message.textContent='Please start the camera first.';return;
- }
- shutterBusy=true;$('shutter').style.opacity='.55';
- try{if(selfTimer){for(let n=selfTimer;n>0;n--){message.textContent='Get ready… '+n;await new Promise(r=>setTimeout(r,1000));}}
- const width=video.videoWidth,height=video.videoHeight;
- if(!width||!height){message.textContent='Camera is not ready yet.';return;}
- const selected=$('aspectRatio')?.value||'3/4'; const [aspectW,aspectH]=selected.split('/').map(Number); const ratio=aspectW/aspectH, sourceRatio=width/height;
- let sx=0,sy=0,sw=width,sh=height;
- if(sourceRatio>ratio){sw=height*ratio;sx=(width-sw)/2;}
- else{sh=width/ratio;sy=(height-sh)/2;}
- canvas.width=Math.round(sw);
- canvas.height=Math.round(sh);
- // Capture a clean camera frame first. Keep this untouched frame in memory
- // so both the flat/log-style original and the film JPEG are derived from the
- // same capture, without degrading the film version.
- ctx.save();
- if(facing==='user'){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
- ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
- ctx.restore();
- let cleanFrame;
- try{
-  cleanFrame=ctx.getImageData(0,0,canvas.width,canvas.height);
-  // The saved "original" is a gentle flat/log-inspired JPEG: lower contrast,
-  // slightly reduced saturation, lifted shadows and compressed highlights.
-  // This is a display-referred approximation, NOT sensor RAW or true camera log.
-  const flatFrame=new ImageData(new Uint8ClampedArray(cleanFrame.data),cleanFrame.width,cleanFrame.height);
-  processFlatOriginalPixels(flatFrame);
-  ctx.putImageData(flatFrame,0,0);
- }catch(e){
-  console.error(e);
-  message.textContent='Could not prepare the flat original. Please try again.';
-  return;
- }
- const originalBlob=await canvasBlob(canvas,0.96);
- if(!originalBlob){message.textContent='Could not create flat original photograph.';return;}
- // Restore the clean camera frame before developing the selected film recipe.
- try{
-  ctx.putImageData(cleanFrame,0,0);
-  const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
-  processFilmPixels(frame,currentSettings(),photoNumber+7);
-  ctx.putImageData(frame,0,0);
- }catch(e){
-  console.error(e);
-  message.textContent='Film processing failed. Please try again.';
-  return;
- }
- const filmBlob=await canvasBlob(canvas);
- if(!filmBlob){message.textContent='Could not create film photograph.';return;}
- photoNumber++;
- const n=String(photoNumber).padStart(3,'0');
- const originalName='AOMSAMUT-ORIGINAL-'+n+'.jpg';
- const filmName='AOMSAMUT-'+current.toUpperCase()+'-'+n+'.jpg';
- try{
-  const record={
-   filmName,originalName,recipe:current,
-   filmBlob,originalBlob,createdAt:Date.now(),
-   settings:currentSettings()
-  };
-  const id=await storePhoto(record);
-  await renderGallery();
-  message.textContent='Film photo and original saved to your Film Roll. Tap a thumbnail to view or save either version.';
-  // Open the photo's actions so the user can deliberately save the film version.
-  // Do not automatically share two files or risk choosing the original by mistake.
- }catch(e){
-  console.error('Could not save to local Film Roll',e);
-  message.textContent='Photo created, but local storage failed. Try saving the film JPEG again.';
-  const url=URL.createObjectURL(filmBlob);
-  await shareOrDownload(filmBlob,filmName,'Film photograph');
-  URL.revokeObjectURL(url);
- }
-}finally{shutterBusy=false;$('shutter').style.opacity='1';}
-}
-// V3 binds the shutter after its aspect-ratio and LUT-aware capture wrapper is installed.
+  if (state.shutterBusy) return;
+  if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+    message.textContent = 'Camera is not ready yet. Start or restart the camera, then try again.';
+    return;
+  }
+  state.shutterBusy = true;
+  const shutter = $('shutter');
+  shutter.disabled = true;
+  shutter.style.opacity = '.55';
+  try {
+    if (state.selfTimer) {
+      for (let n = state.selfTimer; n > 0; n--) {
+        message.textContent = 'Get ready… ' + n;
+        await new Promise(r => setTimeout(r, 1000));
+      }
+    }
+    if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
+      throw new Error('Camera paused. Please restart the camera.');
+    }
+    playShutterClick();
+    const width = video.videoWidth, height = video.videoHeight;
+    const [rw, rh] = state.aspect.split('/').map(Number);
+    const ratio = rw / rh, sourceRatio = width / height;
+    let sx = 0, sy = 0, sw = width, sh = height;
+    if (sourceRatio > ratio) { sw = height * ratio; sx = (width - sw) / 2; }
+    else { sh = width / ratio; sy = (height - sh) / 2; }
 
-$('viewfinder').addEventListener('click',async e=>{
- if(!stream||e.target.closest('button'))return;
- const rect=$('viewfinder').getBoundingClientRect();
- $('viewfinder').style.setProperty('--focus-x',(e.clientX-rect.left)+'px');$('viewfinder').style.setProperty('--focus-y',(e.clientY-rect.top)+'px');
- $('viewfinder').classList.remove('focus-pulse');void $('viewfinder').offsetWidth;$('viewfinder').classList.add('focus-pulse');
- const track=stream.getVideoTracks()[0];
- try{const caps=track.getCapabilities?.();if(caps?.focusMode?.includes('single-shot')){await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});message.textContent='Auto-focus requested. Exact tap-point focus depends on Safari camera support.';}else{message.textContent='Focus marker shown. This iPhone browser does not expose tap-to-focus control.';}}
- catch(err){message.textContent='Focus marker shown. Manual focus control is unavailable on this camera.';}
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    ctx.save();
+    if (state.facing === 'user' && $('mirrorFront').checked) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    const cleanFrame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const flatFrame = new ImageData(new Uint8ClampedArray(cleanFrame.data), cleanFrame.width, cleanFrame.height);
+    processFlatOriginalPixels(flatFrame);
+    ctx.putImageData(flatFrame, 0, 0);
+    const originalBlob = await canvasBlob(canvas, 0.97);
+    if (!originalBlob) throw new Error('Could not create the flat original JPEG. Please try again.');
+
+    message.textContent = 'Applying your film look…';
+    ctx.putImageData(cleanFrame, 0, 0);
+    await processCanvasInTiles(canvas, currentSettings(), 7);
+    const filmBlob = await canvasBlob(canvas, state.jpegQuality);
+    if (!filmBlob) throw new Error('Could not create the film JPEG. Please try again.');
+
+    state.photoNumber++;
+    const n = String(state.photoNumber).padStart(3, '0');
+    const megapixels = (canvas.width * canvas.height / 1000000).toFixed(1);
+    const location = await getOptionalLocation();
+    await storePhoto({
+      filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
+      originalName: 'AOMSAMUT-ORIGINAL-' + n + '.jpg',
+      recipe: state.recipe,
+      filmBlob,
+      originalBlob,
+      createdAt: Date.now(),
+      settings: currentSettings(),
+      aspect: state.aspect,
+      pixelWidth: canvas.width,
+      pixelHeight: canvas.height,
+      megapixels: Number(megapixels),
+      captureSource: 'live-camera-stream',
+      lutName: state.lutName,
+      location
+    });
+    await renderGallery();
+    message.textContent = `Photo saved · ${megapixels} MP · ${canvas.width} × ${canvas.height} px. Film look applied automatically.`;
+    $('resolutionSetting').textContent = `${megapixels} MP · ${canvas.width} × ${canvas.height}`;
+  } catch (e) {
+    console.error('Direct shutter capture failed:', e);
+    message.textContent = e?.message || 'Capture failed. Please restart the camera and try again.';
+  } finally {
+    state.shutterBusy = false;
+    shutter.disabled = false;
+    shutter.style.opacity = '1';
+  }
+}
+
+$('viewfinder').addEventListener('click', async e => {
+  if (!state.stream || e.target.closest('button')) return;
+  const rect = $('viewfinder').getBoundingClientRect();
+  $('viewfinder').style.setProperty('--focus-x', (e.clientX - rect.left) + 'px');
+  $('viewfinder').style.setProperty('--focus-y', (e.clientY - rect.top) + 'px');
+  $('viewfinder').classList.remove('focus-pulse');
+  void $('viewfinder').offsetWidth;
+  $('viewfinder').classList.add('focus-pulse');
+  const track = state.stream.getVideoTracks()[0];
+  try {
+    const caps = track.getCapabilities?.();
+    if (caps?.focusMode?.includes('single-shot')) {
+      await track.applyConstraints({advanced: [{focusMode: 'single-shot'}]});
+      message.textContent = 'Auto-focus requested. Exact tap-point focus depends on camera support.';
+    } else {
+      message.textContent = 'Focus marker shown. This browser does not expose tap-to-focus control.';
+    }
+  } catch (err) {
+    message.textContent = 'Focus marker shown. Manual focus control is unavailable on this camera.';
+  }
 });
 
-
+// Drawers & panels
 function setSettingsOpen(open){
- const drawer=$('settingsDrawer'),backdrop=$('settingsBackdrop');
- drawer.classList.toggle('open',open);backdrop.classList.toggle('open',open);
- drawer.setAttribute('aria-hidden',String(!open));document.body.classList.toggle('drawer-open',open);
+  const drawer = $('settingsDrawer'), backdrop = $('settingsBackdrop');
+  drawer.classList.toggle('open', open);
+  backdrop.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', String(!open));
+  document.body.classList.toggle('drawer-open', open);
 }
-$('settingsOpen').addEventListener('click',()=>setSettingsOpen(true));
-$('settingsClose').addEventListener('click',()=>setSettingsOpen(false));
-$('settingsBackdrop').addEventListener('click',()=>setSettingsOpen(false));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')setSettingsOpen(false);});
-selectRecipe('gold');
-restoreCameraPrefs();
-openFilmDatabase().then(renderGallery).catch(e=>{console.warn(e);message.textContent='Film Roll storage is unavailable in this browser session.';});
-window.addEventListener('pagehide',()=>{
- if(previewTimer)clearInterval(previewTimer);
- revokeGalleryUrls();
- if(stream)stream.getTracks().forEach(track=>track.stop());
-});
+function openPanel(title, content){
+  $('controlPanelTitle').textContent = title.toUpperCase();
+  $('controlPanelBody').innerHTML = content;
+  $('controlPanel').classList.add('open');
+  $('panelScrim').classList.add('open');
+  $('controlPanel').setAttribute('aria-hidden', 'false');
+}
+function closePanel(){
+  $('controlPanel').classList.remove('open');
+  $('panelScrim').classList.remove('open');
+  $('controlPanel').setAttribute('aria-hidden', 'true');
+}
+function panelRange(id, label, min, max, step, value, suffix=''){
+  return `<div class="panel-range"><label for="${id}">${label}</label><output id="${id}Out">${value}${suffix}</output><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
+}
+function bindPanelRange(id, fn, suffix=''){
+  const el = $(id), out = $(id + 'Out');
+  if (!el) return;
+  el.addEventListener('input', () => { out.textContent = el.value + suffix; fn(Number(el.value)); });
+}
 
-// ===== V3 CAMERA SYSTEM =====
-const v3State={priority:'A',aspect:'3/4',zen:false,reticle:false,wbPreset:'AWB',processing:'standard',lutName:'None',lutIntensity:100,lutMode:'baked',lut:null,geotagging:false};
-const panel=$('controlPanel'), panelBody=$('controlPanelBody');
-function openPanel(title,content){
- $('controlPanelTitle').textContent=title.toUpperCase();
- panelBody.innerHTML=content;
- panel.classList.add('open');$('panelScrim').classList.add('open');panel.setAttribute('aria-hidden','false');
-}
-function closePanel(){panel.classList.remove('open');$('panelScrim').classList.remove('open');panel.setAttribute('aria-hidden','true');}
-$('controlPanelClose').addEventListener('click',closePanel);
-$('panelScrim').addEventListener('click',closePanel);
-function panelRange(id,label,min,max,step,value,suffix=''){
- return `<div class="panel-range"><label for="${id}">${label}</label><output id="${id}Out">${value}${suffix}</output><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
-}
-function bindPanelRange(id,fn,suffix=''){
- const el=$(id),out=$(id+'Out');if(!el)return;
- el.addEventListener('input',()=>{out.textContent=el.value+suffix;fn(Number(el.value));});
-}
 function setPriority(mode){
- v3State.priority=mode;
- $('priorityLetter').textContent=mode;
- $('cameraModeLabel').textContent=({A:'AUTO PRIORITY',M:'MANUAL',S:'SHUTTER PRIORITY',I:'ISO PRIORITY'})[mode];
- $('priorityBtn').classList.add('active');
- updateExposureReadouts();
+  state.priority = mode;
+  $('priorityLetter').textContent = mode;
+  $('cameraModeLabel').textContent = ({A:'AUTO PRIORITY', M:'MANUAL', S:'SHUTTER PRIORITY', I:'ISO PRIORITY'})[mode];
+  $('priorityBtn').classList.add('active');
+  updateExposureReadouts();
 }
-function updateExposureReadouts(){
- const track=stream?.getVideoTracks?.()[0], caps=track?.getCapabilities?.()||{}, st=track?.getSettings?.()||{};
- $('evReadout').textContent=Number($('ev').value||0).toFixed(1);
- $('wheelEV').textContent=Number($('exposure').value||0).toFixed(1);
- $('ssReadout').textContent=st.exposureTime?`1/${Math.round(1/st.exposureTime)}`:(caps.exposureTime?'AUTO':'AUTO');
- $('isoReadout').textContent=st.iso?String(Math.round(st.iso)):'AUTO';
- $('meterValue').textContent=stream?'LIVE':'—';
- $('resolutionReadout').textContent=st.width?`${st.width} × ${st.height}`:'WAITING FOR CAMERA';
- $('resolutionSetting').textContent=st.width?`${st.width} × ${st.height}`:'Available after camera starts';
- $('topFormat').textContent=`JPEG · ${st.width?Math.round(st.width*st.height/1e6)+' MP':'— MP'} · ${v3State.aspect}`;
+function priorityDescription(p){
+  return ({
+    A: 'AUTO PRIORITY · Camera controls exposure automatically. Use exposure compensation for creative brightness.',
+    M: 'MANUAL PRIORITY · Full manual shutter and ISO only when the browser exposes both controls.',
+    S: 'SHUTTER PRIORITY · Set shutter speed; ISO remains automatic only on cameras that support this mode.',
+    I: 'ISO PRIORITY · Set ISO; shutter remains automatic only on cameras that support this mode.'
+  })[p];
 }
-const oldSetControlSupport=setControlSupport;
-setControlSupport=function(){oldSetControlSupport();updateExposureReadouts();};
-const oldStartCamera=startCamera;
-startCamera=async function(){await oldStartCamera();updateExposureReadouts();};
-$('ev').addEventListener('input',updateExposureReadouts);
-$('exposure').addEventListener('input',updateExposureReadouts);
 
 function renderLooksPanel(){
- openPanel('Looks / LUT Browser',`
-  <div class="eyebrow">FILM PROFILES · 08 LOOKS</div>
-  <div class="panel-option-grid" style="margin:10px 0">
-   ${Object.entries(recipes).map(([key,r])=>`<button class="panel-option ${current===key?'active':''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
-  </div>
-  <div class="eyebrow" style="margin-top:16px">PROCESSING</div>
-  <div class="panel-actions"><button id="processNatural" class="${v3State.processing==='natural'?'active':''}">NATURAL · MINIMAL</button><button id="processStandard" class="${v3State.processing==='standard'?'active':''}">STANDARD · FILM LOOK</button></div>
-  <p class="panel-note">Each stock is developed immediately after capture with its own tone curve, colour response and fine grain. Natural keeps the camera colour more neutral. Safari cannot access the iPhone sensor RAW / ProRAW pipeline.</p>
-  <div class="eyebrow">IMPORTED LOOK</div>
-  <div class="panel-actions"><button id="importLutBtn">＋ IMPORT .CUBE LUT</button><button id="clearLutBtn">REMOVE LUT</button></div>
-  <p class="panel-note" id="lutStatus">${v3State.lutName==='None'?'No custom LUT imported.':'Active LUT: '+v3State.lutName}</p>
-  ${panelRange('lutIntensity','LUT intensity',0,100,1,v3State.lutIntensity,'%')}
-  <div class="panel-actions"><button id="lutBaked" class="${v3State.lutMode==='baked'?'active':''}">BAKED INTO PHOTO</button><button id="lutPreview" class="${v3State.lutMode==='preview'?'active':''}">PREVIEW ONLY</button></div>
-  <p class="panel-note">Import a .cube 3D LUT. LUT intensity is applied to the live preview. “Baked” includes it in the saved film JPEG; “Preview only” keeps it out of the exported image.</p>
- `);
- panelBody.querySelectorAll('[data-look]').forEach(b=>b.addEventListener('click',()=>{selectRecipe(b.dataset.look);renderLooksPanel();}));
- $('processNatural').addEventListener('click',()=>{v3State.processing='natural';updatePreview();renderLooksPanel();});
- $('processStandard').addEventListener('click',()=>{v3State.processing='standard';updatePreview();renderLooksPanel();});
- $('importLutBtn').addEventListener('click',()=>$('lutFile').click());
- $('clearLutBtn').addEventListener('click',()=>{v3State.lut=null;v3State.lutName='None';updatePreview();renderLooksPanel();});
- bindPanelRange('lutIntensity',v=>{v3State.lutIntensity=v;updatePreview();},'%');
- $('lutBaked').addEventListener('click',()=>{v3State.lutMode='baked';renderLooksPanel();});
- $('lutPreview').addEventListener('click',()=>{v3State.lutMode='preview';renderLooksPanel();});
+  openPanel('Looks / LUT Browser', `
+    <div class="eyebrow">FILM PROFILES · 08 LOOKS</div>
+    <div class="panel-option-grid" style="margin:10px 0">
+      ${Object.entries(recipes).map(([key, r]) => `<button type="button" class="panel-option ${state.recipe === key ? 'active' : ''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-top:16px">PROCESSING</div>
+    <div class="panel-actions">
+      <button type="button" id="processNatural" class="${state.processing === 'natural' ? 'active' : ''}">NATURAL · MINIMAL</button>
+      <button type="button" id="processStandard" class="${state.processing === 'standard' ? 'active' : ''}">STANDARD · FILM LOOK</button>
+    </div>
+    <p class="panel-note">Each stock is developed immediately after capture with its own tone curve and colour response. Natural keeps camera colour more neutral. Browsers cannot access sensor RAW / ProRAW pipelines.</p>
+    <div class="eyebrow">IMPORTED LOOK</div>
+    <div class="panel-actions">
+      <button type="button" id="importLutBtn">＋ IMPORT .CUBE LUT</button>
+      <button type="button" id="clearLutBtn">REMOVE LUT</button>
+    </div>
+    <p class="panel-note" id="lutStatus">${state.lutName === 'None' ? 'No custom LUT imported.' : 'Active LUT: ' + state.lutName}</p>
+    ${panelRange('lutIntensity', 'LUT intensity', 0, 100, 1, state.lutIntensity, '%')}
+    <div class="panel-actions">
+      <button type="button" id="lutBaked" class="${state.lutMode === 'baked' ? 'active' : ''}">BAKED INTO PHOTO</button>
+      <button type="button" id="lutPreview" class="${state.lutMode === 'preview' ? 'active' : ''}">PREVIEW ONLY</button>
+    </div>
+    <p class="panel-note">Import a .cube 3D LUT. LUT intensity is applied to the live preview. “Baked” includes it in the saved film JPEG; “Preview only” keeps it out of the exported image.</p>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { selectRecipe(b.dataset.look); renderLooksPanel(); }));
+  $('processNatural').addEventListener('click', () => { state.processing = 'natural'; updatePreview(); renderLooksPanel(); });
+  $('processStandard').addEventListener('click', () => { state.processing = 'standard'; updatePreview(); renderLooksPanel(); });
+  $('importLutBtn').addEventListener('click', () => $('lutFile').click());
+  $('clearLutBtn').addEventListener('click', () => { state.lut = null; state.lutName = 'None'; updatePreview(); renderLooksPanel(); });
+  bindPanelRange('lutIntensity', v => { state.lutIntensity = v; updatePreview(); }, '%');
+  $('lutBaked').addEventListener('click', () => { state.lutMode = 'baked'; renderLooksPanel(); });
+  $('lutPreview').addEventListener('click', () => { state.lutMode = 'preview'; renderLooksPanel(); });
 }
-$('lutFile').addEventListener('change',async e=>{
- const file=e.target.files?.[0];if(!file)return;
- try{const text=await file.text();const lut=parseCubeLut(text);v3State.lut=lut;v3State.lutName=file.name;updatePreview();renderLooksPanel();}
- catch(err){message.textContent='Could not read this LUT. Please use a valid .cube 3D LUT.';console.warn(err);}
- e.target.value='';
+
+$('lutFile').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    state.lut = parseCubeLut(text);
+    state.lutName = file.name;
+    updatePreview();
+    renderLooksPanel();
+  } catch (err) {
+    message.textContent = 'Could not read this LUT. Please use a valid .cube 3D LUT.';
+    console.warn(err);
+  }
+  e.target.value = '';
 });
-function parseCubeLut(text){
- const rows=[];let size=0;
- for(const raw of text.split(/\r?\n/)){
-  const line=raw.trim();if(!line||line.startsWith('#'))continue;
-  const parts=line.split(/\s+/);
-  if(parts[0]==='LUT_3D_SIZE'){size=Number(parts[1]);continue;}
-  if(['TITLE','DOMAIN_MIN','DOMAIN_MAX','LUT_1D_SIZE'].includes(parts[0]))continue;
-  if(parts.length>=3&&parts.slice(0,3).every(x=>Number.isFinite(Number(x))))rows.push(parts.slice(0,3).map(Number));
- }
- if(!size||size<2||size>65||rows.length!==size**3)throw new Error('Invalid 3D LUT');
- return {size,data:rows};
-}
-function applyLutToRgb(r,g,b){
- const lut=v3State.lut;if(!lut||v3State.lutIntensity<=0)return [r,g,b];
- const n=lut.size-1, x=Math.max(0,Math.min(1,r/255))*n,y=Math.max(0,Math.min(1,g/255))*n,z=Math.max(0,Math.min(1,b/255))*n;
- const x0=Math.floor(x),y0=Math.floor(y),z0=Math.floor(z),x1=Math.min(n,x0+1),y1=Math.min(n,y0+1),z1=Math.min(n,z0+1);
- const fx=x-x0,fy=y-y0,fz=z-z0;
- const at=(ix,iy,iz)=>lut.data[iz*lut.size*lut.size+iy*lut.size+ix];
- const mix=(a,b,t)=>a+(b-a)*t;
- const c00=at(x0,y0,z0),c10=at(x1,y0,z0),c01=at(x0,y1,z0),c11=at(x1,y1,z0);
- const c0=at(x0,y0,z1),c1=at(x1,y0,z1),c2=at(x0,y1,z1),c3=at(x1,y1,z1);
- const out=[];
- for(let k=0;k<3;k++){
-  const a=mix(mix(c00[k],c10[k],fx),mix(c01[k],c11[k],fx),fy);
-  const b=mix(mix(c0[k],c1[k],fx),mix(c2[k],c3[k],fx),fy);
-  out.push(mix([r,g,b][k],mix(a,b,fz)*255,v3State.lutIntensity/100));
- }
- return out;
-}
-const oldCurrentSettings=currentSettings;
-currentSettings=function(){
- const settings=oldCurrentSettings();
- if(v3State.processing==='natural'){
-  const v=values();
-  settings.warmth=v.warmth;
-  settings.saturation=v.saturation/100;
-  settings.contrast=v.contrast/100;
-  settings.green=0;settings.blue=0;settings.fade=0;
-  settings.highlightWarmth=0;settings.shadowCool=0;settings.shoulder=0;settings.toe=0;
- }
- return settings;
-};
-const oldProcessFilmPixels=processFilmPixels;
-processFilmPixels=function(imageData,settings,seed=1,applyLut=true){
- oldProcessFilmPixels(imageData,settings,seed);
- if(applyLut&&v3State.lut&&v3State.lutIntensity>0){
-  const d=imageData.data;
-  for(let i=0;i<d.length;i+=4){const c=applyLutToRgb(d[i],d[i+1],d[i+2]);d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];}
- }
- return imageData;
-};
 
 function renderColorPanel(){
- openPanel('Color Control · WB',`
-  <div class="panel-actions"><button id="wbAuto" class="${v3State.wbPreset==='AWB'?'active':''}">AUTO WB</button><button id="wbManual" class="${v3State.wbPreset==='MWB'?'active':''}">MANUAL WB</button></div>
-  <div class="eyebrow" style="margin-top:16px">WHITE BALANCE PRESETS</div>
-  <div class="panel-option-grid" style="margin-top:9px">
-   ${[['Cloudy',6500,15],['Daylight',5600,0],['Shade',7500,10],['Tungsten',4000,10],['Fluorescent',4300,15]].map(([n,t,ti])=>`<button class="panel-option" data-wb="${n}" data-temp="${t}" data-tint="${ti}">${n.toUpperCase()}<small>${t} K · Tint ${ti}</small></button>`).join('')}
-  </div>
-  ${panelRange('panelTemp','Temperature',2500,9000,100,Number($('temperature').value),' K')}
-  ${panelRange('panelTint','Tint',-50,50,1,Number($('tint').value),'')}
-  <div class="panel-actions"><button id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
-  <p class="panel-note">White balance is a software colour correction applied to the preview and saved film image. Auto WB uses a neutral starting point; it is not the iPhone's native sensor AWB lock.</p>
- `);
- $('wbAuto').addEventListener('click',()=>{v3State.wbPreset='AWB';$('temperature').value=$('temperatureDrawer').value=5500;$('tint').value=$('tintDrawer').value=0;syncWhiteBalance('main');renderColorPanel();});
- $('wbManual').addEventListener('click',()=>{v3State.wbPreset='MWB';renderColorPanel();});
- panelBody.querySelectorAll('[data-wb]').forEach(b=>b.addEventListener('click',()=>{v3State.wbPreset='MWB';$('temperature').value=$('temperatureDrawer').value=b.dataset.temp;$('tint').value=$('tintDrawer').value=b.dataset.tint;syncWhiteBalance('main');renderColorPanel();}));
- bindPanelRange('panelTemp',v=>{$('temperature').value=$('temperatureDrawer').value=v;v3State.wbPreset='MWB';updatePreview();},' K');
- bindPanelRange('panelTint',v=>{$('tint').value=$('tintDrawer').value=v;v3State.wbPreset='MWB';updatePreview();},'');
- $('grayCard').addEventListener('click',()=>{
-  if(!stream||!video.videoWidth){message.textContent='Start the camera and point it at a neutral grey card first.';return;}
-  const c=document.createElement('canvas'),cx=c.getContext('2d');c.width=24;c.height=24;cx.drawImage(video,video.videoWidth*.4,video.videoHeight*.4,video.videoWidth*.2,video.videoHeight*.2,0,0,24,24);
-  const d=cx.getImageData(0,0,24,24).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}
-  r/=d.length/4;g/=d.length/4;b/=d.length/4;
-  const avg=(r+g+b)/3;const temp=Math.max(2500,Math.min(9000,Math.round((5500+(b-r)*22)/100)*100));const tint=Math.max(-50,Math.min(50,Math.round((avg-g)*.65)));
-  $('temperature').value=$('temperatureDrawer').value=temp;$('tint').value=$('tintDrawer').value=tint;v3State.wbPreset='MWB';updatePreview();renderColorPanel();
- });
+  openPanel('Color Control · WB', `
+    <div class="panel-actions">
+      <button type="button" id="wbAuto" class="${state.wbPreset === 'AWB' ? 'active' : ''}">AUTO WB</button>
+      <button type="button" id="wbManual" class="${state.wbPreset === 'MWB' ? 'active' : ''}">MANUAL WB</button>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">WHITE BALANCE PRESETS</div>
+    <div class="panel-option-grid" style="margin-top:9px">
+      ${[['Cloudy',6500,15],['Daylight',5600,0],['Shade',7500,10],['Tungsten',4000,10],['Fluorescent',4300,15]].map(([n,t,ti]) => `<button type="button" class="panel-option" data-wb="${n}" data-temp="${t}" data-tint="${ti}">${n.toUpperCase()}<small>${t} K · Tint ${ti}</small></button>`).join('')}
+    </div>
+    ${panelRange('panelTemp', 'Temperature', 2500, 9000, 100, Number($('temperature').value), ' K')}
+    ${panelRange('panelTint', 'Tint', -50, 50, 1, Number($('tint').value), '')}
+    <div class="panel-actions"><button type="button" id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
+    <p class="panel-note">White balance is a software colour correction applied to the preview and saved film image. Auto WB uses a neutral starting point.</p>
+  `);
+  $('wbAuto').addEventListener('click', () => {
+    state.wbPreset = 'AWB';
+    $('temperature').value = $('temperatureDrawer').value = 5500;
+    $('tint').value = $('tintDrawer').value = 0;
+    syncWhiteBalance('main');
+    renderColorPanel();
+  });
+  $('wbManual').addEventListener('click', () => { state.wbPreset = 'MWB'; renderColorPanel(); });
+  $('controlPanelBody').querySelectorAll('[data-wb]').forEach(b => b.addEventListener('click', () => {
+    state.wbPreset = 'MWB';
+    $('temperature').value = $('temperatureDrawer').value = b.dataset.temp;
+    $('tint').value = $('tintDrawer').value = b.dataset.tint;
+    syncWhiteBalance('main');
+    renderColorPanel();
+  }));
+  bindPanelRange('panelTemp', v => { $('temperature').value = $('temperatureDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); }, ' K');
+  bindPanelRange('panelTint', v => { $('tint').value = $('tintDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); }, '');
+  $('grayCard').addEventListener('click', () => {
+    if (!state.stream || !video.videoWidth) {
+      message.textContent = 'Start the camera and point it at a neutral grey card first.';
+      return;
+    }
+    const c = document.createElement('canvas'), cx = c.getContext('2d');
+    c.width = 24; c.height = 24;
+    cx.drawImage(video, video.videoWidth*0.4, video.videoHeight*0.4, video.videoWidth*0.2, video.videoHeight*0.2, 0, 0, 24, 24);
+    const d = cx.getImageData(0, 0, 24, 24).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i+1]; b += d[i+2]; }
+    const px = d.length / 4;
+    r /= px; g /= px; b /= px;
+    const avg = (r + g + b) / 3;
+    const temp = Math.max(2500, Math.min(9000, Math.round((5500 + (b - r) * 22) / 100) * 100));
+    const tint = Math.max(-50, Math.min(50, Math.round((avg - g) * 0.65)));
+    $('temperature').value = $('temperatureDrawer').value = temp;
+    $('tint').value = $('tintDrawer').value = tint;
+    state.wbPreset = 'MWB';
+    updatePreview();
+    renderColorPanel();
+  });
 }
+
 function renderExposurePanel(){
- const track=stream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.()||{};
- const hasSS=!!caps.exposureTime,hasISO=!!caps.iso;
- const currentSS=track?.getSettings?.().exposureTime||0,currentISO=track?.getSettings?.().iso||100;
- openPanel('Exposure Control',`
-  <div class="exposure-priorities">
-   ${[['A','AUTO'],['M','MANUAL'],['S','SHUTTER'],['I','ISO']].map(([v,n])=>`<button data-priority="${v}" class="${v3State.priority===v?'active':''}"><b>${v}</b><small>${n}</small></button>`).join('')}
-  </div>
-  <p class="panel-note" id="priorityNote">${priorityDescription(v3State.priority)}</p>
-  ${panelRange('panelEV','Exposure compensation',-2,2,.1,Number($('ev').value||0),' EV')}
-  <div class="panel-range"><label for="panelSS">Shutter speed</label><output id="panelSSOut">${currentSS?`1/${Math.round(1/currentSS)}`:'N/A'}</output><input id="panelSS" type="range" min="0.0005" max="0.1" step="0.0005" value="${currentSS||0.004}" ${hasSS?'':'disabled'}></div>
-  <div class="panel-range"><label for="panelISO">ISO</label><output id="panelISOOut">${currentISO}</output><input id="panelISO" type="range" min="${caps.iso?.min||25}" max="${caps.iso?.max||3200}" step="${caps.iso?.step||1}" value="${currentISO}" ${hasISO?'':'disabled'}></div>
-  <p class="panel-note">${hasSS||hasISO?'Only the hardware controls reported by this camera can be adjusted.':'Safari does not expose manual shutter speed or ISO for this camera. The priority selector is a workflow mode; unavailable sensor controls stay disabled. Exposure compensation may still be available above.'}</p>
- `);
- panelBody.querySelectorAll('[data-priority]').forEach(b=>b.addEventListener('click',()=>{
-  setPriority(b.dataset.priority);renderExposurePanel();
- }));
- bindPanelRange('panelEV',async v=>{$('ev').value=v;$('evValue').textContent=v.toFixed(1);await applyTrackConstraint('exposureCompensation',v);updateExposureReadouts();},' EV');
- if(hasSS)$('panelSS').addEventListener('input',async e=>{$('panelSSOut').textContent='1/'+Math.round(1/Number(e.target.value));await applyTrackConstraint('exposureTime',Number(e.target.value));updateExposureReadouts();});
- if(hasISO)$('panelISO').addEventListener('input',async e=>{$('panelISOOut').textContent=e.target.value;await applyTrackConstraint('iso',Number(e.target.value));updateExposureReadouts();});
+  const track = state.stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.() || {};
+  const hasSS = !!caps.exposureTime, hasISO = !!caps.iso;
+  const currentSS = track?.getSettings?.().exposureTime || 0;
+  const currentISO = track?.getSettings?.().iso || 100;
+  openPanel('Exposure Control', `
+    <div class="exposure-priorities">
+      ${[['A','AUTO'],['M','MANUAL'],['S','SHUTTER'],['I','ISO']].map(([v, n]) => `<button type="button" data-priority="${v}" class="${state.priority === v ? 'active' : ''}"><b>${v}</b><small>${n}</small></button>`).join('')}
+    </div>
+    <p class="panel-note" id="priorityNote">${priorityDescription(state.priority)}</p>
+    ${panelRange('panelEV', 'Exposure compensation', -2, 2, 0.1, Number($('ev').value || 0), ' EV')}
+    <div class="panel-range">
+      <label for="panelSS">Shutter speed</label>
+      <output id="panelSSOut">${currentSS ? `1/${Math.round(1 / currentSS)}` : 'N/A'}</output>
+      <input id="panelSS" type="range" min="0.0005" max="0.1" step="0.0005" value="${currentSS || 0.004}" ${hasSS ? '' : 'disabled'}>
+    </div>
+    <div class="panel-range">
+      <label for="panelISO">ISO</label>
+      <output id="panelISOOut">${currentISO}</output>
+      <input id="panelISO" type="range" min="${caps.iso?.min || 25}" max="${caps.iso?.max || 3200}" step="${caps.iso?.step || 1}" value="${currentISO}" ${hasISO ? '' : 'disabled'}>
+    </div>
+    <p class="panel-note">${hasSS || hasISO ? 'Only the hardware controls reported by this camera can be adjusted.' : 'Safari does not expose manual shutter speed or ISO for this camera. Unavailable sensor controls stay disabled.'}</p>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-priority]').forEach(b => b.addEventListener('click', () => {
+    setPriority(b.dataset.priority);
+    renderExposurePanel();
+  }));
+  bindPanelRange('panelEV', async v => {
+    $('ev').value = v;
+    $('evValue').textContent = v.toFixed(1);
+    await applyTrackConstraint('exposureCompensation', v);
+    updateExposureReadouts();
+  }, ' EV');
+  if (hasSS) $('panelSS').addEventListener('input', async e => {
+    $('panelSSOut').textContent = '1/' + Math.round(1 / Number(e.target.value));
+    await applyTrackConstraint('exposureTime', Number(e.target.value));
+    updateExposureReadouts();
+  });
+  if (hasISO) $('panelISO').addEventListener('input', async e => {
+    $('panelISOOut').textContent = e.target.value;
+    await applyTrackConstraint('iso', Number(e.target.value));
+    updateExposureReadouts();
+  });
 }
-function priorityDescription(p){return ({A:'AUTO PRIORITY · Camera controls exposure automatically. Use exposure compensation for creative brightness.',M:'MANUAL PRIORITY · Full manual shutter and ISO only when the browser exposes both controls.',S:'SHUTTER PRIORITY · Set shutter speed; ISO remains automatic only on cameras that support this mode.',I:'ISO PRIORITY · Set ISO; shutter remains automatic only on cameras that support this mode.'})[p];}
+
 function renderModesPanel(){
- openPanel('Modes + Profiles',`
-  <div class="panel-option-grid">
-   <button class="panel-option active" data-mode="photo">PHOTO<small>Still photography</small></button>
-   <button class="panel-option" data-mode="zen">ZEN<small>Minimal camera screen</small></button>
-   <button class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
-   <button class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
-  </div>
-  <p class="panel-note">These are interface and processing modes. They do not switch native iPhone camera hardware modes.</p>
- `);
- panelBody.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
-  if(b.dataset.mode==='zen'){closePanel();toggleZen(true);}
-  if(b.dataset.mode==='portrait'){setAspect('3/4');}
-  if(b.dataset.mode==='photo'){toggleZen(false);}
-  if(b.dataset.mode==='film'){selectRecipe('gold');}
-  renderModesPanel();
- }));
+  openPanel('Modes + Profiles', `
+    <div class="panel-option-grid">
+      <button type="button" class="panel-option active" data-mode="photo">PHOTO<small>Still photography</small></button>
+      <button type="button" class="panel-option" data-mode="zen">ZEN<small>Minimal camera screen</small></button>
+      <button type="button" class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
+      <button type="button" class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
+    </div>
+    <p class="panel-note">These are interface and processing modes. They do not switch native camera hardware modes.</p>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === 'zen') { closePanel(); toggleZen(true); return; }
+    if (b.dataset.mode === 'portrait') setAspect('3/4');
+    if (b.dataset.mode === 'photo') toggleZen(false);
+    if (b.dataset.mode === 'film') selectRecipe('gold');
+    renderModesPanel();
+  }));
 }
-function toggleZen(force){
- v3State.zen=typeof force==='boolean'?force:!v3State.zen;
- document.body.classList.toggle('zen',v3State.zen);
- $('commandBtn').classList.toggle('active',v3State.zen);
- if(v3State.zen){$('start').textContent='EXIT ZEN';message.textContent='ZEN MODE · Tap EXIT ZEN to return to camera controls.';}
- else{$('start').innerHTML=stream?'RESTART CAMERA':'START CAMERA';message.textContent='Camera controls restored.';}
-}
-function setAspect(value){
- v3State.aspect=value;$('viewFormat').textContent='JPEG · '+value.replace('/',' : ');$('topFormat').textContent=$('topFormat').textContent.replace(/· [^·]+$/,'· '+value);
- $('aspectRatio').value=value;
- const [w,h]=value.split('/').map(Number);
- $('viewfinder').style.aspectRatio=`${w}/${h}`;
- // Re-render immediately so the visible live image changes with the selected frame.
- if(stream && video.readyState>=2) renderLivePreview();
- updateExposureReadouts();
-}
-$('aspectRatio').addEventListener('change',e=>setAspect(e.target.value));
-$('outputQuality').addEventListener('change',e=>{jpegQuality=Number(e.target.value);$('qualityBtn').textContent='JPEG · '+(jpegQuality>=.98?'MAX':jpegQuality>=.94?'HIGH':'BALANCED');persistCameraPrefs();});
 
 function renderOpticsPanel(){
- const track=stream?.getVideoTracks?.()[0],caps=track?.getCapabilities?.()||{},min=caps.zoom?.min??1,max=caps.zoom?.max??1;
- const presets=[['0.5×',.5],['1×',1],['2×',2],['3×',3],['4×',4],['5×',5]].filter(x=>x[1]>=min&&x[1]<=max);
- openPanel('Optics · Zoom',`
-  <div class="eyebrow">AVAILABLE CAMERA ZOOM</div>
-  <div class="panel-option-grid" style="margin-top:10px">
-   ${presets.length?presets.map(([label,value])=>`<button class="panel-option" data-zoom="${value}">${label}<small>${value===1?'Native view':'Device-reported zoom'}</small></button>`).join(''):'<div class="panel-note">Start the camera to check whether Safari exposes optical or digital zoom controls.</div>'}
-  </div>
-  ${panelRange('opticsZoom','Zoom',min,max,caps.zoom?.step??.1,Number($('zoom').value||min),'×')}
-  <p class="panel-note">Safari exposes a zoom range, not a reliable list of physical lenses or true focal lengths. These controls use only the active camera's reported zoom range; they do not promise native 13mm / 26mm lens switching.</p>
- `);
- panelBody.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',async()=>{$('zoom').value=b.dataset.zoom;$('zoomValue').textContent=Number(b.dataset.zoom).toFixed(1)+'×';await applyTrackConstraint('zoom',Number(b.dataset.zoom));}));
- if(caps.zoom)bindPanelRange('opticsZoom',async v=>{$('zoom').value=v;$('zoomValue').textContent=v.toFixed(1)+'×';await applyTrackConstraint('zoom',v);},'×');
+  const track = state.stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.() || {};
+  const min = caps.zoom?.min ?? 1, max = caps.zoom?.max ?? 1;
+  const presets = [['0.5×',0.5],['1×',1],['2×',2],['3×',3],['4×',4],['5×',5]].filter(x => x[1] >= min && x[1] <= max);
+  openPanel('Optics · Zoom', `
+    <div class="eyebrow">AVAILABLE CAMERA ZOOM</div>
+    <div class="panel-option-grid" style="margin-top:10px">
+      ${presets.length
+        ? presets.map(([label, value]) => `<button type="button" class="panel-option" data-zoom="${value}">${label}<small>${value === 1 ? 'Native view' : 'Device-reported zoom'}</small></button>`).join('')
+        : '<div class="panel-note">Start the camera to check whether Safari exposes zoom controls.</div>'}
+    </div>
+    ${panelRange('opticsZoom', 'Zoom', min, max, caps.zoom?.step ?? 0.1, Number($('zoom').value || min), '×')}
+    <p class="panel-note">Zoom options reflect only the range reported by the active camera stream.</p>
+  `);
+  $('controlPanelBody').querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', async () => {
+    $('zoom').value = b.dataset.zoom;
+    $('zoomValue').textContent = Number(b.dataset.zoom).toFixed(1) + '×';
+    await applyTrackConstraint('zoom', Number(b.dataset.zoom));
+  }));
+  if (caps.zoom) bindPanelRange('opticsZoom', async v => {
+    $('zoom').value = v;
+    $('zoomValue').textContent = v.toFixed(1) + '×';
+    await applyTrackConstraint('zoom', v);
+  }, '×');
 }
 
-$('looksOpen').addEventListener('click',renderLooksPanel);
-$('looksBtn').addEventListener('click',renderLooksPanel);
-$('colorOpen').addEventListener('click',renderColorPanel);
-$('colorBtn').addEventListener('click',renderColorPanel);
-$('quickWB').addEventListener('click',renderColorPanel);
-$('exposureOpen').addEventListener('click',renderExposurePanel);
-$('evOpen').addEventListener('click',renderExposurePanel);
-$('isoReadoutButton').addEventListener('click',renderExposurePanel);
-$('meterBtn').addEventListener('click',renderExposurePanel);
-$('exposureMeter').addEventListener('click',renderExposurePanel);
-$('priorityBtn').addEventListener('click',renderExposurePanel);
-$('modesBtn').addEventListener('click',renderModesPanel);
-$('commandBtn').addEventListener('click',()=>toggleZen());
-$('start').addEventListener('dblclick',()=>toggleZen(false));
-$('galleryBtn').addEventListener('click',()=>{closePanel();$('gallery').scrollIntoView({behavior:'smooth',block:'center'});});
-$('flipQuick').addEventListener('click',()=>$('flip').click());
-$('quickFocus').addEventListener('click',()=>$('focusBtn').click());
-$('grid').addEventListener('click',()=>{});
-$('viewfinder').addEventListener('dblclick',()=>{$('reticle').classList.toggle('on');$('viewfinder').classList.toggle('show-reticle');});
-$('settingsOpen').addEventListener('click',()=>setSettingsOpen(true));
-$('settingsOpen').addEventListener('contextmenu',e=>{e.preventDefault();renderModesPanel();});
-document.querySelectorAll('.settings-nav button').forEach(b=>b.addEventListener('click',()=>{
- const key=b.dataset.panel;setSettingsOpen(false);
- ({looks:renderLooksPanel,color:renderColorPanel,exposure:renderExposurePanel,modes:renderModesPanel,optics:renderOpticsPanel})[key]?.();
+function toggleZen(force){
+  state.zen = typeof force === 'boolean' ? force : !state.zen;
+  document.body.classList.toggle('zen', state.zen);
+  $('commandBtn').classList.toggle('active', state.zen);
+  if (state.zen) {
+    $('start').textContent = 'EXIT ZEN';
+    message.textContent = 'ZEN MODE · Tap EXIT ZEN to return to camera controls.';
+  } else {
+    $('start').innerHTML = state.stream ? 'RESTART<br>CAMERA' : 'START CAMERA';
+    message.textContent = 'Camera controls restored.';
+  }
+}
+
+function setAspect(value){
+  state.aspect = value;
+  $('viewFormat').textContent = 'JPEG · ' + value.replace('/', ' : ');
+  $('aspectRatio').value = value;
+  const [w, h] = value.split('/').map(Number);
+  $('viewfinder').style.aspectRatio = `${w}/${h}`;
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+  updateExposureReadouts();
+  persistCameraPrefs();
+}
+
+$('aspectRatio').addEventListener('change', e => setAspect(e.target.value));
+$('outputQuality').addEventListener('change', e => {
+  state.jpegQuality = Number(e.target.value);
+  const label = state.jpegQuality >= 0.98 ? 'MAX' : state.jpegQuality >= 0.94 ? 'HIGH' : 'BALANCED';
+  $('qualityBtn').textContent = 'JPEG · ' + label;
+  $('qualityBtn').classList.toggle('active', state.jpegQuality >= 0.98);
+  persistCameraPrefs();
+});
+
+// UI bindings
+$('looksOpen').addEventListener('click', renderLooksPanel);
+$('looksBtn').addEventListener('click', renderLooksPanel);
+$('colorOpen').addEventListener('click', renderColorPanel);
+$('colorBtn').addEventListener('click', renderColorPanel);
+$('quickWB').addEventListener('click', renderColorPanel);
+$('exposureOpen').addEventListener('click', renderExposurePanel);
+$('evOpen').addEventListener('click', renderExposurePanel);
+$('isoReadoutButton').addEventListener('click', renderExposurePanel);
+$('meterBtn').addEventListener('click', renderExposurePanel);
+$('exposureMeter').addEventListener('click', renderExposurePanel);
+$('priorityBtn').addEventListener('click', renderExposurePanel);
+$('modesBtn').addEventListener('click', renderModesPanel);
+$('commandBtn').addEventListener('click', () => toggleZen());
+$('start').addEventListener('click', () => { if (state.zen) toggleZen(false); else startCamera(); });
+$('start').addEventListener('dblclick', () => toggleZen(false));
+$('galleryBtn').addEventListener('click', () => { closePanel(); $('gallery').scrollIntoView({behavior: 'smooth', block: 'center'}); });
+$('flipQuick').addEventListener('click', () => $('flip').click());
+$('quickFocus').addEventListener('click', () => $('focusBtn').click());
+$('viewfinder').addEventListener('dblclick', () => {
+  state.reticle = !state.reticle;
+  $('reticle').classList.toggle('on', state.reticle);
+  $('viewfinder').classList.toggle('show-reticle', state.reticle);
+});
+$('settingsOpen').addEventListener('click', () => setSettingsOpen(true));
+$('settingsOpen').addEventListener('contextmenu', e => { e.preventDefault(); renderModesPanel(); });
+$('settingsClose').addEventListener('click', () => setSettingsOpen(false));
+$('settingsBackdrop').addEventListener('click', () => setSettingsOpen(false));
+$('controlPanelClose').addEventListener('click', closePanel);
+$('panelScrim').addEventListener('click', closePanel);
+$('shutter').addEventListener('click', takePhoto);
+
+document.querySelectorAll('.settings-nav button').forEach(b => b.addEventListener('click', () => {
+  const key = b.dataset.panel;
+  setSettingsOpen(false);
+  ({looks: renderLooksPanel, color: renderColorPanel, exposure: renderExposurePanel, modes: renderModesPanel, optics: renderOpticsPanel})[key]?.();
 }));
-['preserveSettings','mirrorFront','shutterSound','returnCamera','geotagging'].forEach(id=>{
- const el=$(id);if(!el)return;
- const key='aomsamut-'+id;
- try{el.checked=localStorage.getItem(key)==='true'||(id==='preserveSettings'&&localStorage.getItem(key)!=='false');}catch(e){}
- el.addEventListener('change',()=>{try{localStorage.setItem(key,String(el.checked));}catch(e){}});
+
+['preserveSettings','mirrorFront','shutterSound','returnCamera','geotagging'].forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  const key = 'aomsamut-' + id;
+  try {
+    el.checked = localStorage.getItem(key) === 'true' || (id === 'preserveSettings' && localStorage.getItem(key) !== 'false');
+  } catch (e) {}
+  el.addEventListener('change', () => {
+    try { localStorage.setItem(key, String(el.checked)); } catch (e) {}
+  });
 });
 
-/* V12 — reliable direct shutter capture for iPhone Safari.
-   Draw from the live video element directly. Avoid ImageCapture/createImageBitmap
-   on Safari, where still-photo APIs and large bitmap allocations can crash the tab.
-   Preserve the real stream dimensions; never upscale or claim native 48 MP. */
-async function processCanvasInTiles(targetCanvas, settings, seed=7){
- const targetCtx=targetCanvas.getContext('2d',{willReadFrequently:true});
- const tileHeight=384;
- for(let y=0;y<targetCanvas.height;y+=tileHeight){
-  const h=Math.min(tileHeight,targetCanvas.height-y);
-  const frame=targetCtx.getImageData(0,y,targetCanvas.width,h);
-  processFilmPixels(frame,settings,seed+Math.floor(y/tileHeight),v3State.lutMode==='baked');
-  targetCtx.putImageData(frame,0,y);
-  if(y+tileHeight<targetCanvas.height) await new Promise(resolve=>setTimeout(resolve,0));
- }
-}
-takePhoto=async function(){
- if(shutterBusy)return;
- if(!stream||video.readyState<2||!video.videoWidth||!video.videoHeight){
-  message.textContent='Camera is not ready yet. Start or restart the camera, then try again.';
-  return;
- }
- shutterBusy=true;
- const shutter=$('shutter');
- shutter.disabled=true;shutter.style.opacity='.55';
- try{
-  if(selfTimer){for(let n=selfTimer;n>0;n--){message.textContent='Get ready… '+n;await new Promise(r=>setTimeout(r,1000));}}
-  // Re-check after timer: iOS may suspend the video stream while waiting.
-  if(!stream||video.readyState<2||!video.videoWidth||!video.videoHeight)throw new Error('Camera paused. Please restart the camera.');
-  const width=video.videoWidth,height=video.videoHeight;
-  const [rw,rh]=v3State.aspect.split('/').map(Number);
-  const ratio=rw/rh,sourceRatio=width/height;
-  let sx=0,sy=0,sw=width,sh=height;
-  if(sourceRatio>ratio){sw=height*ratio;sx=(width-sw)/2;}
-  else{sh=width/ratio;sy=(height-sh)/2;}
-  // Retain the full actual camera-stream resolution after aspect-ratio cropping.
-  // Do not enlarge small streams: pixel dimensions remain honest.
-  canvas.width=Math.max(1,Math.round(sw));
-  canvas.height=Math.max(1,Math.round(sh));
-  ctx.save();
-  if(facing==='user'&&$('mirrorFront').checked){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
-  ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
-  ctx.restore();
-  const originalBlob=await canvasBlob(canvas,0.97);
-  if(!originalBlob)throw new Error('Could not create the original JPEG. Please try again.');
-  message.textContent='Applying your film look…';
-  await processCanvasInTiles(canvas,currentSettings(),7);
-  const filmBlob=await canvasBlob(canvas,0.96);
-  if(!filmBlob)throw new Error('Could not create the film JPEG. Please try again.');
-  photoNumber++;
-  const n=String(photoNumber).padStart(3,'0');
-  const megapixels=(canvas.width*canvas.height/1000000).toFixed(1);
-  const location=await getOptionalLocation();
-  const record={
-   filmName:'AOMSAMUT-'+current.toUpperCase()+'-'+n+'.jpg',
-   originalName:'AOMSAMUT-ORIGINAL-'+n+'.jpg',
-   recipe:current,filmBlob,originalBlob,createdAt:Date.now(),
-   settings:currentSettings(),aspect:v3State.aspect,
-   pixelWidth:canvas.width,pixelHeight:canvas.height,
-   megapixels:Number(megapixels),captureSource:'live-camera-stream',
-   lutName:v3State.lutName,location
-  };
-  await storePhoto(record);
-  await renderGallery();
-  message.textContent='Photo saved · '+megapixels+' MP · '+canvas.width+' × '+canvas.height+' px. Film look applied automatically.';
-  if($('resolutionSetting'))$('resolutionSetting').textContent=megapixels+' MP · '+canvas.width+' × '+canvas.height;
- }catch(e){
-  console.error('Direct shutter capture failed:',e);
-  message.textContent=e?.message||'Capture failed. Please restart the camera and try again.';
- }finally{
-  shutterBusy=false;shutter.disabled=false;shutter.style.opacity='1';
- }
-};
-async function getOptionalLocation(){
- if(!$('geotagging')?.checked||!navigator.geolocation)return null;
- return new Promise(resolve=>navigator.geolocation.getCurrentPosition(
-  p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy}),
-  ()=>resolve(null),{enableHighAccuracy:false,timeout:5000,maximumAge:60000}
- ));
-}
-function renderLivePreview(){
- if(!stream||video.readyState<2||!video.videoWidth)return;
- const [rw,rh]=v3State.aspect.split('/').map(Number),ratio=rw/rh;
- const vw=video.videoWidth,vh=video.videoHeight,source=vw/vh;
- let sx=0,sy=0,sw=vw,sh=vh;
- if(source>ratio){sw=vh*ratio;sx=(vw-sw)/2;}else{sh=vw/ratio;sy=(vh-sh)/2;}
- const maxPreviewHeight=720;
- const scale=Math.min(1,maxPreviewHeight/sh),w=Math.max(1,Math.round(sw*scale)),h=Math.max(1,Math.round(sh*scale));
- if(previewCanvas.width!==w||previewCanvas.height!==h){previewCanvas.width=w;previewCanvas.height=h;}
- previewCtx.drawImage(video,sx,sy,sw,sh,0,0,w,h);
- try{const frame=previewCtx.getImageData(0,0,w,h);processFilmPixels(frame,currentSettings(),7,true);previewCtx.putImageData(frame,0,0);}
- catch(e){console.warn('Live film preview processing failed',e);}
-}
-$('start').addEventListener('click',()=>{if(v3State.zen){toggleZen(false);return;}startCamera();});
-$('shutter').addEventListener('click',takePhoto);
-$('shutter').addEventListener('click',async()=>{
- if($('shutterSound').checked){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){const a=new AC(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.025;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.045);o.onended=()=>a.close();}}catch(e){}}
-});
-const oldUpdatePreview=updatePreview;
-updatePreview=function(){oldUpdatePreview();updateExposureReadouts();};
-$('reticle').classList.toggle('on',v3State.reticle);
-setAspect(v3State.aspect);
+// Init
+selectRecipe('gold');
 restoreCameraPrefs();
-if($('returnCamera').checked&&navigator.mediaDevices?.getUserMedia){/* User gesture may still be required by iOS; do not auto-prompt. */}
-
+setAspect(state.aspect);
+openFilmDatabase().then(renderGallery).catch(e => {
+  console.warn(e);
+  message.textContent = 'Film Roll storage is unavailable in this browser session.';
+});
+window.addEventListener('pagehide', () => {
+  if (state.previewTimer) clearInterval(state.previewTimer);
+  revokeGalleryUrls();
+  if (state.stream) state.stream.getTracks().forEach(track => track.stop());
+});
 </script>
 </body>
 </html>
