@@ -114,6 +114,7 @@ button{cursor:pointer}
   display:flex;
   align-items:center;
   justify-content:center;
+  touch-action:pan-y;
 }
 #video{display:none}
 #previewCanvas{
@@ -173,6 +174,53 @@ button{cursor:pointer}
   z-index:2;
   mix-blend-mode:soft-light;
 }
+.split-line{
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:50%;
+  width:2px;
+  background:#f2f2f0d9;
+  box-shadow:0 0 10px #000a;
+  z-index:4;
+  display:none;
+  cursor:ew-resize;
+  touch-action:none;
+}
+.split-line.active{display:block}
+.split-knob{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  background:#151517ee;
+  border:1.5px solid var(--orange);
+  color:#fff;
+  font-size:9px;
+  letter-spacing:.4px;
+  display:grid;
+  place-items:center;
+  box-shadow:0 2px 10px #0009;
+}
+#histogramCanvas{
+  position:absolute;
+  left:14px;
+  bottom:58px;
+  width:116px;
+  height:42px;
+  border-radius:7px;
+  border:1px solid #ffffff26;
+  background:#09090aa6;
+  backdrop-filter:blur(6px);
+  z-index:4;
+  display:none;
+  pointer-events:none;
+}
+#histogramCanvas.active{display:block}
+
 .viewlabel,.viewbottom{
   position:absolute;
   left:14px;
@@ -194,7 +242,7 @@ button{cursor:pointer}
   display:flex;
   flex-direction:column;
   gap:7px;
-  z-index:4;
+  z-index:5;
 }
 .finder-tools button{
   width:36px;
@@ -234,19 +282,22 @@ button{cursor:pointer}
   bottom:32px;
   display:flex;
   justify-content:space-between;
+  gap:6px;
   pointer-events:none;
-  z-index:4;
+  z-index:5;
 }
+.quick-actions-left,.quick-actions-right{display:flex;gap:6px}
 .quick-actions button{
   pointer-events:auto;
   background:#00000088;
   border:1px solid #ffffff25;
   border-radius:8px;
-  padding:7px 11px;
+  padding:7px 10px;
   color:#fff;
-  font-size:9px;
-  letter-spacing:1px;
+  font-size:8.5px;
+  letter-spacing:.9px;
 }
+.quick-actions button.active{border-color:var(--orange);color:var(--orange)}
 
 .viewfinder.focus-pulse:after{
   content:"";
@@ -470,8 +521,8 @@ button{cursor:pointer}
 }
 .gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gallery-meta{display:flex;align-items:center;gap:8px}
-.gallery-actions{display:flex;align-items:center;gap:12px}
-#galleryImport,#galleryExpand,#galleryClear{
+.gallery-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#galleryImport,#gallerySheet,#galleryBackup,#galleryExpand,#galleryClear{
   background:none;
   border:0;
   color:var(--orange);
@@ -828,16 +879,26 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </div>
       <div class="grid" id="grid"></div>
       <div id="grainPreview"></div>
+      <div class="split-line" id="splitLine" role="slider" aria-label="Before and after split wipe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+        <div class="split-knob">⇄</div>
+      </div>
+      <canvas id="histogramCanvas" width="116" height="42" aria-label="Live luminance histogram"></canvas>
       <div class="viewlabel"><span id="viewRecipe">KODAK GOLD 200</span><span id="viewFormat">JPEG · 3 : 4</span></div>
       <div class="viewbottom"><span id="focusReadout">AF · AUTO</span><span id="resolutionReadout">WAITING FOR CAMERA</span></div>
       <div class="finder-tools">
         <button id="torchBtn" type="button" aria-label="Toggle flash">⚡</button>
         <button id="gridBtn" type="button" class="active" aria-label="Toggle grid">▦</button>
+        <button id="histBtn" type="button" aria-label="Toggle live histogram">▥</button>
       </div>
       <div class="reticle" id="reticle" aria-hidden="true"></div>
       <div class="quick-actions">
-        <button id="quickWB" type="button">AWB</button>
-        <button id="quickFocus" type="button">AF</button>
+        <div class="quick-actions-left">
+          <button id="quickWB" type="button">AWB</button>
+          <button id="quickSplit" type="button">SPLIT</button>
+        </div>
+        <div class="quick-actions-right">
+          <button id="quickFocus" type="button">AF</button>
+        </div>
       </div>
     </div>
 
@@ -908,6 +969,8 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </div>
       <div class="gallery-actions">
         <button id="galleryImport" type="button">+ IMPORT</button>
+        <button id="gallerySheet" type="button">SHEET</button>
+        <button id="galleryBackup" type="button">BACKUP</button>
         <button id="galleryClear" type="button">CLEAR</button>
         <button id="galleryExpand" type="button">VIEW ALL</button>
       </div>
@@ -1067,6 +1130,8 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d', {willReadFrequently: true});
 const previewCanvas = $('previewCanvas');
 const previewCtx = previewCanvas.getContext('2d', {willReadFrequently: true});
+const histogramCanvas = $('histogramCanvas');
+const histogramCtx = histogramCanvas.getContext('2d');
 const message = $('message');
 
 ctx.imageSmoothingEnabled = true;
@@ -1115,6 +1180,9 @@ const state = {
   cameraCaps: {},
   torchOn: false,
   gridOn: true,
+  histogramOn: false,
+  splitWipeOn: false,
+  splitPos: 0.5,
   selfTimer: 0,
   jpegQuality: 0.99,
   focusModeIndex: 0,
@@ -1135,6 +1203,64 @@ const state = {
   lutMode: 'baked',
   lut: null
 };
+
+function setupPwaManifestAndWorker(){
+  try {
+    const svgIcon = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#111113"/><circle cx="96" cy="96" r="54" fill="none" stroke="#f2f2f0" stroke-width="10"/><circle cx="96" cy="96" r="22" fill="#e84b2e"/></svg>`);
+    const manifest = {
+      name: 'AOMSAMUT FILM LAB',
+      short_name: 'FILM LAB',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#0b0b0c',
+      theme_color: '#0b0b0c',
+      icons: [{src: `data:image/svg+xml,${svgIcon}`, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any maskable'}]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/manifest+json'});
+    const manifestUrl = URL.createObjectURL(manifestBlob);
+    let link = document.querySelector('link[rel="manifest"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'manifest';
+      document.head.appendChild(link);
+    }
+    link.href = manifestUrl;
+  } catch (e) {}
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    const swCode = `
+      const CACHE_NAME = 'aomsamut-film-lab-v1';
+      self.addEventListener('install', event => {
+        self.skipWaiting();
+        event.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll([self.registration.scope]).catch(() => {})));
+      });
+      self.addEventListener('activate', event => {
+        event.waitUntil(
+          caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())
+        );
+      });
+      self.addEventListener('fetch', event => {
+        if (event.request.method !== 'GET') return;
+        event.respondWith(
+          fetch(event.request).then(res => {
+            if (res && res.ok && new URL(event.request.url).origin === self.location.origin) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+            }
+            return res;
+          }).catch(() => caches.match(event.request).then(cached => cached || caches.match(self.registration.scope)))
+        );
+      });
+    `;
+    try {
+      const swBlob = new Blob([swCode], {type: 'application/javascript'});
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl, {scope: './'}).then(() => {
+        setTimeout(() => URL.revokeObjectURL(swUrl), 15000);
+      }).catch(() => {});
+    } catch (e) {}
+  }
+}
 
 function getRecipeEntry(key){
   if (key === 'custom' && state.customRecipe) return state.customRecipe;
@@ -1162,6 +1288,51 @@ function ensureCustomRecipeButton(){
   const shortLabel = (state.customRecipe.short || state.customRecipe.name || 'CUSTOM').slice(0, 14).toUpperCase();
   btn.innerHTML = `${shortLabel}<small>CUSTOM</small>`;
   btn.classList.toggle('active', state.recipe === 'custom');
+}
+
+function setSplitWipe(enabled){
+  state.splitWipeOn = !!enabled;
+  $('splitLine').classList.toggle('active', state.splitWipeOn);
+  $('quickSplit').classList.toggle('active', state.splitWipeOn);
+  updateSplitPosition(state.splitPos);
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+}
+function updateSplitPosition(ratio){
+  const clamped = Math.max(0.05, Math.min(0.95, Number(ratio) || 0.5));
+  state.splitPos = clamped;
+  const pct = Math.round(clamped * 100);
+  $('splitLine').style.left = pct + '%';
+  $('splitLine').setAttribute('aria-valuenow', String(pct));
+}
+function setHistogramVisible(enabled){
+  state.histogramOn = !!enabled;
+  histogramCanvas.classList.toggle('active', state.histogramOn);
+  $('histBtn').classList.toggle('active', state.histogramOn);
+  if (!state.histogramOn) {
+    histogramCtx.clearRect(0, 0, histogramCanvas.width, histogramCanvas.height);
+  } else if (state.stream && video.readyState >= 2) {
+    renderLivePreview();
+  }
+}
+function drawHistogramFromImageData(imageData){
+  if (!state.histogramOn || !imageData) return;
+  const bins = new Uint32Array(32);
+  const d = imageData.data;
+  for (let i = 0; i < d.length; i += 16) {
+    const lum = 0.2126 * d[i] + 0.7152 * d[i+1] + 0.0722 * d[i+2];
+    const idx = Math.min(31, Math.max(0, Math.floor((lum / 255) * 32)));
+    bins[idx]++;
+  }
+  let maxVal = 1;
+  for (let b = 0; b < 32; b++) if (bins[b] > maxVal) maxVal = bins[b];
+  const w = histogramCanvas.width, h = histogramCanvas.height;
+  histogramCtx.clearRect(0, 0, w, h);
+  const barW = w / 32;
+  for (let b = 0; b < 32; b++) {
+    const bh = Math.max(2, Math.round((bins[b] / maxVal) * (h - 6)));
+    histogramCtx.fillStyle = b >= 30 ? '#e84b2e' : (b <= 1 ? '#8f8f95' : '#f2f2f0b8');
+    histogramCtx.fillRect(b * barW + 0.5, h - bh - 2, Math.max(1.5, barW - 1), bh);
+  }
 }
 
 function openFilmDatabase(){
@@ -1272,6 +1443,125 @@ async function renderGallery(){
     container.append(item);
   });
 }
+
+async function generateContactSheet(){
+  if (!state.db) {
+    message.textContent = 'Film Roll storage is unavailable.';
+    return;
+  }
+  const photos = (await getAllPhotos()).filter(p => p.filmBlob).reverse();
+  if (!photos.length) {
+    message.textContent = 'Take or import at least one photograph to generate a contact sheet.';
+    return;
+  }
+  message.textContent = `Building contact sheet for ${photos.length} frames…`;
+  const cols = photos.length <= 2 ? photos.length : (photos.length <= 6 ? 3 : 4);
+  const rows = Math.ceil(photos.length / cols);
+  const cellW = 360, cellH = 450, gap = 24, pad = 44, headerH = 110, footerH = 56;
+  const sheetCanvas = document.createElement('canvas');
+  sheetCanvas.width = pad * 2 + cols * cellW + (cols - 1) * gap;
+  sheetCanvas.height = pad * 2 + headerH + rows * cellH + (rows - 1) * gap + footerH;
+  const sctx = sheetCanvas.getContext('2d');
+  sctx.imageSmoothingEnabled = true;
+  sctx.imageSmoothingQuality = 'high';
+
+  sctx.fillStyle = '#121214';
+  sctx.fillRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+
+  sctx.fillStyle = '#f2f2f0';
+  sctx.font = '700 26px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  sctx.textAlign = 'left';
+  sctx.fillText('AOMSAMUT FILM LAB · CONTACT SHEET', pad, pad + 32);
+
+  sctx.fillStyle = '#e84b2e';
+  sctx.font = '600 14px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  sctx.fillText(`${photos.length} FRAMES · GENERATED ${new Date().toISOString().slice(0, 10)}`, pad, pad + 62);
+
+  for (let i = 0; i < photos.length; i++) {
+    const p = photos[i];
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const x = pad + c * (cellW + gap);
+    const y = pad + headerH + r * (cellH + gap);
+    const imgH = cellH - 44;
+
+    sctx.fillStyle = '#1b1b1e';
+    sctx.fillRect(x, y, cellW, cellH);
+
+    const url = URL.createObjectURL(p.filmBlob);
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const scale = Math.min(cellW / (img.naturalWidth || img.width || 1), imgH / (img.naturalHeight || img.height || 1));
+      const dw = Math.max(1, Math.round((img.naturalWidth || img.width || cellW) * scale));
+      const dh = Math.max(1, Math.round((img.naturalHeight || img.height || imgH) * scale));
+      const dx = x + Math.round((cellW - dw) / 2);
+      const dy = y + Math.round((imgH - dh) / 2);
+      sctx.drawImage(img, dx, dy, dw, dh);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+
+    const frameNo = '#' + String(i + 1).padStart(2, '0');
+    const lookLabel = (getRecipeEntry(p.recipe)?.short || p.recipe || 'FILM').toUpperCase();
+    const dateLabel = new Date(p.createdAt).toLocaleDateString();
+    sctx.fillStyle = '#e84b2e';
+    sctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    sctx.textAlign = 'left';
+    sctx.fillText(`${frameNo} · ${lookLabel}`, x + 8, y + imgH + 18);
+
+    sctx.fillStyle = '#9a9a9f';
+    sctx.font = '500 11px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    sctx.textAlign = 'right';
+    sctx.fillText(dateLabel, x + cellW - 8, y + imgH + 18);
+  }
+
+  sctx.fillStyle = '#8f8f95';
+  sctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('AOMSAMUT FILM LAB · ARCHIVAL PROOF SHEET', sheetCanvas.width / 2, sheetCanvas.height - pad + 8);
+
+  const blob = await canvasBlob(sheetCanvas, 0.94);
+  await shareOrDownload(blob, `aomsamut-contact-sheet-${new Date().toISOString().slice(0, 10)}.jpg`, 'Contact sheet');
+}
+
+async function exportRollBackupJson(){
+  const photos = state.db ? await getAllPhotos() : [];
+  const payload = {
+    app: 'AOMSAMUT FILM LAB',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    activeRecipe: state.recipe,
+    customRecipe: state.customRecipe,
+    settings: values(),
+    rollSummary: {
+      count: photos.length,
+      totalBytes: photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0)
+    },
+    frames: photos.map((p, idx) => ({
+      frame: idx + 1,
+      filmName: p.filmName,
+      originalName: p.originalName,
+      recipe: p.recipe,
+      createdAt: p.createdAt,
+      aspect: p.aspect,
+      pixelWidth: p.pixelWidth,
+      pixelHeight: p.pixelHeight,
+      megapixels: p.megapixels,
+      lutName: p.lutName || 'None',
+      location: p.location || null
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `aomsamut-roll-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  message.textContent = `Exported roll backup (${photos.length} ${photos.length === 1 ? 'frame' : 'frames'}) as JSON.`;
+}
+
 function formatPhotoMetadata(photo){
   const parts = [];
   if (photo.pixelWidth && photo.pixelHeight) {
@@ -1337,7 +1627,7 @@ async function shareOrDownload(blob, name, label){
     message.textContent = 'Image data is unavailable for this photo.';
     return;
   }
-  const file = new File([blob], name, {type: 'image/jpeg'});
+  const file = new File([blob], name, {type: blob.type || 'image/jpeg'});
   try{
     if (navigator.canShare && navigator.canShare({files: [file]})) {
       await navigator.share({files: [file], title: name, text: label + ' · AOMSAMUT FILM LAB'});
@@ -1361,6 +1651,8 @@ $('galleryExpand').addEventListener('click', () => {
   const expanded = $('gallery').classList.toggle('expanded');
   $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
 });
+$('gallerySheet').addEventListener('click', () => generateContactSheet());
+$('galleryBackup').addEventListener('click', () => exportRollBackupJson());
 $('galleryClear').addEventListener('click', async () => {
   if (!state.db) return;
   try {
@@ -1666,10 +1958,25 @@ function renderLivePreview(){
   previewCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
   previewCtx.restore();
   try {
-    const frame = previewCtx.getImageData(0, 0, w, h);
-    processFilmPixels(frame, currentSettings(), 7, true);
-    previewCtx.putImageData(frame, 0, 0);
+    const rawFrame = previewCtx.getImageData(0, 0, w, h);
+    const beforeData = state.splitWipeOn ? new Uint8ClampedArray(rawFrame.data) : null;
+    processFilmPixels(rawFrame, currentSettings(), 7, true);
+    if (beforeData) {
+      const splitX = Math.max(0, Math.min(w, Math.round(w * state.splitPos)));
+      const d = rawFrame.data;
+      for (let y = 0; y < h; y++) {
+        const rowStart = y * w * 4;
+        for (let x = 0; x < splitX; x++) {
+          const idx = rowStart + x * 4;
+          d[idx] = beforeData[idx];
+          d[idx + 1] = beforeData[idx + 1];
+          d[idx + 2] = beforeData[idx + 2];
+        }
+      }
+    }
+    previewCtx.putImageData(rawFrame, 0, 0);
     applyVignetteOverlay(previewCanvas, state.vignette);
+    drawHistogramFromImageData(rawFrame);
   } catch (e) {
     console.warn('Live film preview processing failed', e);
   }
@@ -1806,6 +2113,9 @@ function persistCameraPrefs(){
       recipe: state.recipe,
       values: values(),
       gridOn: state.gridOn,
+      histogramOn: state.histogramOn,
+      splitWipeOn: state.splitWipeOn,
+      splitPos: state.splitPos,
       jpegQuality: state.jpegQuality,
       aspect: state.aspect,
       vignette: state.vignette,
@@ -1836,6 +2146,9 @@ function restoreCameraPrefs(){
       $('grid').style.display = state.gridOn ? 'block' : 'none';
       $('gridBtn').classList.toggle('active', state.gridOn);
     }
+    if (typeof saved.histogramOn === 'boolean') setHistogramVisible(saved.histogramOn);
+    if (typeof saved.splitPos === 'number') updateSplitPosition(saved.splitPos);
+    if (typeof saved.splitWipeOn === 'boolean') setSplitWipe(saved.splitWipeOn);
     if (saved.jpegQuality) {
       state.jpegQuality = saved.jpegQuality;
       $('outputQuality').value = String(saved.jpegQuality);
@@ -1955,6 +2268,45 @@ $('gridBtn').addEventListener('click', () => {
   $('gridBtn').classList.toggle('active', state.gridOn);
   persistCameraPrefs();
 });
+$('histBtn').addEventListener('click', () => {
+  setHistogramVisible(!state.histogramOn);
+  persistCameraPrefs();
+});
+$('quickSplit').addEventListener('click', () => {
+  setSplitWipe(!state.splitWipeOn);
+  persistCameraPrefs();
+});
+
+let draggingSplit = false;
+function positionSplitFromClientX(clientX){
+  const rect = $('viewfinder').getBoundingClientRect();
+  if (!rect.width) return;
+  updateSplitPosition((clientX - rect.left) / rect.width);
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+}
+$('splitLine').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  draggingSplit = true;
+  $('splitLine').setPointerCapture?.(e.pointerId);
+  positionSplitFromClientX(e.clientX);
+});
+$('splitLine').addEventListener('pointermove', e => {
+  if (!draggingSplit) return;
+  positionSplitFromClientX(e.clientX);
+});
+$('splitLine').addEventListener('pointerup', e => {
+  if (!draggingSplit) return;
+  draggingSplit = false;
+  $('splitLine').releasePointerCapture?.(e.pointerId);
+  persistCameraPrefs();
+});
+$('splitLine').addEventListener('keydown', e => {
+  const step = e.shiftKey ? 0.1 : 0.04;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); updateSplitPosition(state.splitPos - step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); updateSplitPosition(state.splitPos + step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
+});
+
 $('timerBtn').addEventListener('click', () => {
   const options = [0, 3, 10];
   state.selfTimer = options[(options.indexOf(state.selfTimer) + 1) % options.length];
@@ -2236,7 +2588,12 @@ async function takePhoto(){
 }
 
 $('viewfinder').addEventListener('click', async e => {
-  if (!state.stream || e.target.closest('button')) return;
+  if (!state.stream || e.target.closest('button') || e.target.closest('#splitLine')) return;
+  if (state.splitWipeOn) {
+    positionSplitFromClientX(e.clientX);
+    persistCameraPrefs();
+    return;
+  }
   const rect = $('viewfinder').getBoundingClientRect();
   $('viewfinder').style.setProperty('--focus-x', (e.clientX - rect.left) + 'px');
   $('viewfinder').style.setProperty('--focus-y', (e.clientY - rect.top) + 'px');
@@ -2707,6 +3064,7 @@ $('photoImportFile').addEventListener('change', async e => {
 });
 
 // Init
+setupPwaManifestAndWorker();
 selectRecipe('gold');
 restoreCameraPrefs();
 setAspect(state.aspect);
