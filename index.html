@@ -188,6 +188,7 @@ button{cursor:pointer}
   touch-action:none;
 }
 .split-line.active{display:block}
+.split-line.dragging,.split-line:focus-visible{width:3px;background:#ffffff;outline:2px solid #e84b2e44}
 .split-knob{
   position:absolute;
   top:50%;
@@ -204,28 +205,27 @@ button{cursor:pointer}
   display:grid;
   place-items:center;
   box-shadow:0 2px 10px #0009;
+  transition:transform .14s ease,background .14s ease;
 }
-#histogramCanvas{
+.split-line.dragging .split-knob,.split-line:hover .split-knob{transform:translate(-50%,-50%) scale(1.08);background:#202024}
+.split-readout{
   position:absolute;
-  left:14px;
-  bottom:58px;
-  width:116px;
-  height:42px;
-  border-radius:7px;
-  border:1px solid #ffffff26;
-  background:#09090aa6;
-  backdrop-filter:blur(6px);
-  z-index:4;
-  display:none;
+  top:42px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#0b0b0cd4;
+  border:1px solid #ffffff2b;
+  color:#f2f2f0;
+  border-radius:10px;
+  padding:2px 7px;
+  font-size:7.5px;
+  letter-spacing:.9px;
+  white-space:nowrap;
+  opacity:0;
   pointer-events:none;
+  transition:opacity .15s ease;
 }
-#histogramCanvas.active{display:block}
-
-.viewlabel,.viewbottom{
-  position:absolute;
-  left:14px;
-  right:14px;
-  z-index:3;
+.split-line.active:hover .split-readout,.split-line.dragging .split-readout,.split-line:focus-visible .split-readout{opacity:1}
   font-size:8px;
   letter-spacing:1.8px;
   text-shadow:0 1px 5px #000;
@@ -371,7 +371,7 @@ button{cursor:pointer}
 .readout-value{display:block;font-size:15px;font-variant-numeric:tabular-nums}
 .readout-button small{display:block;font-size:7.5px;letter-spacing:1.5px;color:#888;margin-top:3px}
 
-/* White balance strip */
+/* White balance & darkroom strip */
 .wb-strip{
   margin:8px 2px 0;
   padding:10px 0 2px;
@@ -395,6 +395,7 @@ button{cursor:pointer}
   padding:0;
 }
 .wb-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wb-pair + .wb-pair{margin-top:8px}
 .wb-control{
   background:var(--surface);
   border:1px solid var(--line);
@@ -522,7 +523,7 @@ button{cursor:pointer}
 .gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gallery-meta{display:flex;align-items:center;gap:8px}
 .gallery-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#galleryImport,#gallerySheet,#galleryCard,#galleryZip,#galleryBackup,#galleryExpand,#galleryClear{
+#galleryImport,#galleryCard,#gallerySheet,#galleryZip,#galleryBackup,#galleryExpand,#galleryClear{
   background:none;
   border:0;
   color:var(--orange);
@@ -974,8 +975,9 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </div>
       <div class="grid" id="grid"></div>
       <div id="grainPreview"></div>
-      <div class="split-line" id="splitLine" role="slider" aria-label="Before and after split wipe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+      <div class="split-line" id="splitLine" role="slider" aria-label="Before and after split wipe" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
         <div class="split-knob">⇄</div>
+        <div class="split-readout" id="splitReadout">50% · RAW | FILM</div>
       </div>
       <canvas id="histogramCanvas" width="116" height="42" aria-label="Live luminance histogram"></canvas>
       <div class="viewlabel"><span id="viewRecipe">KODAK GOLD 200</span><span id="viewFormat">JPEG · 3 : 4</span></div>
@@ -990,6 +992,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
         <div class="quick-actions-left">
           <button id="quickWB" type="button">AWB</button>
           <button id="quickSplit" type="button">SPLIT</button>
+          <button id="quickStarter" type="button">STARTERS</button>
         </div>
         <div class="quick-actions-right">
           <button id="quickFocus" type="button">AF</button>
@@ -1012,13 +1015,17 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 
     <div class="wb-strip">
       <div class="wb-heading">
-        <span>COLOR · WHITE BALANCE</span>
+        <span>COLOR · WHITE BALANCE &amp; DARKROOM</span>
         <button id="colorOpen" type="button">COLOR &amp; CURVE ↗</button>
         <button id="awbBtn" type="button" hidden>AWB</button>
       </div>
       <div class="wb-pair">
         <label class="wb-control"><span>TEMP</span><output id="temperatureValue">5500 K</output><input id="temperature" type="range" min="2500" max="9000" step="100" value="5500"></label>
         <label class="wb-control"><span>TINT</span><output id="tintValue">0</output><input id="tint" type="range" min="-50" max="50" step="1" value="0"></label>
+      </div>
+      <div class="wb-pair">
+        <label class="wb-control"><span>GRAIN</span><output id="grainValueMain">0%</output><input id="grainMain" type="range" min="0" max="100" step="1" value="0"></label>
+        <label class="wb-control"><span>HALATION</span><output id="halationValueMain">0%</output><input id="halationMain" type="range" min="0" max="100" step="1" value="0"></label>
       </div>
     </div>
 
@@ -1064,8 +1071,8 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </div>
       <div class="gallery-actions">
         <button id="galleryImport" type="button">+ IMPORT</button>
-        <button id="gallerySheet" type="button">SHEET</button>
         <button id="galleryCard" type="button">CARD</button>
+        <button id="gallerySheet" type="button">SHEET</button>
         <button id="galleryZip" type="button">ZIP</button>
         <button id="galleryBackup" type="button">BACKUP</button>
         <button id="galleryClear" type="button">CLEAR</button>
@@ -1082,6 +1089,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 <canvas id="canvas"></canvas>
 <input type="file" id="lutFile" accept=".cube,.3dl,.look" hidden>
 <input type="file" id="recipeFile" accept=".json,application/json" hidden>
+<input type="file" id="starterPresetFile" accept=".json,application/json" hidden>
 <input type="file" id="photoImportFile" accept="image/*" hidden>
 
 <div class="panel-scrim" id="panelScrim"></div>
@@ -1116,7 +1124,8 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <div class="control"><label for="exposure">Exposure</label><output id="exposureValue">0.0</output><input id="exposure" type="range" min="-1.5" max="1.5" step=".1" value="0"></div>
     <div class="control"><label for="warmth">Warmth</label><output id="warmthValue">0</output><input id="warmth" type="range" min="-30" max="30" step="1" value="0"></div>
     <div class="control"><label for="saturation">Saturation</label><output id="saturationValue">100%</output><input id="saturation" type="range" min="50" max="160" step="1" value="100"></div>
-    <div class="control"><label for="grain">Film grain</label><output id="grainValue">0%</output><input id="grain" type="range" min="0" max="60" step="1" value="0"></div>
+    <div class="control"><label for="grain">Film grain intensity</label><output id="grainValue">0%</output><input id="grain" type="range" min="0" max="100" step="1" value="0"></div>
+    <div class="control"><label for="halationDrawer">Highlight halation intensity</label><output id="halationValueDrawer">0%</output><input id="halationDrawer" type="range" min="0" max="100" step="1" value="0"></div>
     <div class="control"><label for="contrast">Contrast</label><output id="contrastValue">100%</output><input id="contrast" type="range" min="75" max="130" step="1" value="100"></div>
     <div class="control"><label for="temperatureDrawer">White balance · Temperature</label><output id="temperatureValueDrawer">5500 K</output><input id="temperatureDrawer" type="range" min="2500" max="9000" step="100" value="5500"></div>
     <div class="control"><label for="tintDrawer">White balance · Tint</label><output id="tintValueDrawer">0</output><input id="tintDrawer" type="range" min="-50" max="50" step="1" value="0"></div>
@@ -1151,7 +1160,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
         <option value="none" selected>NONE</option>
         <option value="white">CLASSIC WHITE MATTE</option>
         <option value="dark">DARKROOM FRAME</option>
-        <option value="sprocket">35MM SPROCKET STRIP</option>
+        <option value="sprocket">35MM SPROCKET FILM</option>
       </select>
     </div>
     <div class="setting-row">
@@ -1213,8 +1222,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <img id="modalCompareImage" alt="Flat original comparison">
       <span class="modal-compare-badge before">FLAT</span>
       <span class="modal-compare-badge after">FILM</span>
-    </div>
-    <div class="modal-split-line" id="modalSplitLine" role="slider" aria-label="Drag to compare flat original and film look" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+    <div class="modal-split-line" id="modalSplitLine" role="slider" aria-label="Drag to compare flat original and film look" aria-valuemin="5" aria-valuemax="95" aria-valuenow="50" tabindex="0">
       <div class="modal-split-knob">⇄</div>
     </div>
   </div>
@@ -1222,6 +1230,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <button type="button" id="viewFilmBtn" class="active">FILM LOOK</button>
     <button type="button" id="viewOriginalBtn">FLAT ORIGINAL</button>
     <button type="button" id="viewCompareBtn">SPLIT COMPARE</button>
+    <button type="button" id="resetModalSplitBtn" hidden>CENTER 50%</button>
   </div>
   <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
   <div class="modal-meta" id="modalMeta"></div>
@@ -1296,6 +1305,10 @@ const state = {
   histogramOn: false,
   splitWipeOn: false,
   splitPos: 0.5,
+  activeStarterPreset: null,
+  customStarterPresets: [],
+  pushPullStops: 0,
+  filmBatchNote: '',
   selfTimer: 0,
   jpegQuality: 0.99,
   focusModeIndex: 0,
@@ -1314,13 +1327,11 @@ const state = {
   lightLeak: 0,
   lightLeakSeed: Number(localStorage.getItem('aomsamutLightLeakSeed') || 42),
   expiredMode: false,
+  splitShadowWarm: 0,
+  splitHighlightWarm: 0,
   curveShadows: 0,
   curveMidtones: 0,
   curveHighlights: 0,
-  splitShadowHue: 195,
-  splitShadowStrength: 0,
-  splitHighlightHue: 36,
-  splitHighlightStrength: 0,
   lutName: 'None',
   lutIntensity: 100,
   lutMode: 'baked',
@@ -1338,7 +1349,20 @@ function updateRollReadout(){
   const lenStr = String(state.rollLength).padStart(2, '0');
   const afText = $('focusReadout')?.textContent || 'AF · AUTO';
   const afShort = afText.includes('·') ? afText.split('·').slice(1).join('·').trim() : afText;
-  if ($('focusReadout')) $('focusReadout').textContent = `ROLL ${fStr}/${lenStr} · ${afShort || 'AF'}`;
+  const pp = Number(state.pushPullStops || 0);
+  const ppLabel = pp > 0 ? ` · +${pp}` : (pp < 0 ? ` · ${pp}` : '');
+  if ($('focusReadout')) $('focusReadout').textContent = `ROLL ${fStr}/${lenStr}${ppLabel} · ${afShort || 'AF'}`;
+}
+function setPushPullStops(stops){
+  const clamped = Math.max(-2, Math.min(2, Math.round((Number(stops) || 0) * 2) / 2));
+  state.pushPullStops = clamped;
+  updateRollReadout();
+  persistCameraPrefs();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+}
+function setFilmBatchNote(note){
+  state.filmBatchNote = String(note || '').trim().slice(0, 80);
+  persistCameraPrefs();
 }
 function setRollLength(len){
   state.rollLength = len === 24 ? 24 : 36;
@@ -1387,10 +1411,6 @@ function initPixelWorker(){
       const hiW = Math.exp(-Math.pow((x - 0.78) / 0.22, 2));
       return clamp01(x + sShift * shadowW + mShift * midW + hShift * hiW);
     }
-    function hueTintRgb(deg){
-      const rad = ((Number(deg) || 0) * Math.PI) / 180;
-      return [Math.cos(rad), Math.cos(rad - 2.094395), Math.cos(rad + 2.094395)];
-    }
     function applyLutRgb(r, g, b, lut, intensity){
       if (!lut || !lut.data || intensity <= 0) return [r, g, b];
       const n = lut.size - 1;
@@ -1424,15 +1444,12 @@ function initPixelWorker(){
       const grainAmount = Math.max(0, settings.grain || 0);
       const halation = Math.max(0, (settings.halation || 0) / 100);
       const expired = !!settings.expiredMode;
+      const splitShadowWarm = (settings.splitShadowWarm || 0) / 50;
+      const splitHighlightWarm = (settings.splitHighlightWarm || 0) / 50;
       const cS = settings.curveShadows || 0;
       const cM = settings.curveMidtones || 0;
       const cH = settings.curveHighlights || 0;
       const hasCurve = (cS !== 0 || cM !== 0 || cH !== 0);
-      const sAmt = Math.max(0, Math.min(100, settings.splitShadowStrength || 0)) / 100 * 28;
-      const hAmt = Math.max(0, Math.min(100, settings.splitHighlightStrength || 0)) / 100 * 28;
-      const hasSplit = (sAmt > 0 || hAmt > 0);
-      const sRgb = hueTintRgb(settings.splitShadowHue);
-      const hRgb = hueTintRgb(settings.splitHighlightHue);
       const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
       const tint = settings.tint || 0;
       const greenBias = settings.green || 0;
@@ -1454,17 +1471,18 @@ function initPixelWorker(){
         r += warm + hiWarm*5.8*highlights - shadowCool*1.2*shadows;
         g += greenBias*6.5*midtones + tint*0.38 + hiWarm*0.4*highlights;
         b += -warm*0.72 + blueBias*5.5*midtones + shadowCool*6.2*shadows - hiWarm*2.1*highlights;
+        if (splitShadowWarm !== 0) {
+          r += splitShadowWarm * 14 * shadows;
+          b -= splitShadowWarm * 14 * shadows;
+        }
+        if (splitHighlightWarm !== 0) {
+          r += splitHighlightWarm * 14 * highlights;
+          b -= splitHighlightWarm * 14 * highlights;
+        }
         if (expired) {
           r += shadows * 11.0 - highlights * 5.0;
           g += midtones * 6.5 - shadows * 4.5;
           b += highlights * 12.0 - shadows * 6.0;
-        }
-        if (hasSplit) {
-          const sw = shadows * sAmt;
-          const hw = highlights * hAmt;
-          r += sRgb[0] * sw + hRgb[0] * hw;
-          g += sRgb[1] * sw + hRgb[1] * hw;
-          b += sRgb[2] * sw + hRgb[2] * hw;
         }
         r = 128 + (r - 128) * contrast;
         g = 128 + (g - 128) * contrast;
@@ -1495,7 +1513,7 @@ function initPixelWorker(){
         if (effGrain > 0) {
           noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
           const grainWeight = 1 - Math.max(0, (lum / 255 - 0.75) * 2.5);
-          const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, effGrain) * 0.24 * grainWeight;
+          const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(34, effGrain) * 0.26 * grainWeight;
           r += n; g += n; b += n;
         }
         if (lut && lutIntensity > 0) {
@@ -1680,6 +1698,7 @@ function updateSplitPosition(ratio){
   const pct = Math.round(clamped * 100);
   $('splitLine').style.left = pct + '%';
   $('splitLine').setAttribute('aria-valuenow', String(pct));
+  if ($('splitReadout')) $('splitReadout').textContent = `${pct}% · RAW | FILM`;
 }
 function setHistogramVisible(enabled){
   state.histogramOn = !!enabled;
@@ -1937,7 +1956,8 @@ async function exportRollZip(){
       recipe: p.recipe,
       createdAt: p.createdAt,
       pixelWidth: p.pixelWidth,
-      pixelHeight: p.pixelHeight
+      pixelHeight: p.pixelHeight,
+      settings: p.settings || null
     });
   }
   const manifestBytes = new TextEncoder().encode(JSON.stringify({
@@ -1951,184 +1971,6 @@ async function exportRollZip(){
   const zipBlob = buildZipBlob(zipEntries);
   const zipName = `aomsamut-film-roll-${new Date().toISOString().slice(0, 10)}.zip`;
   await shareOrDownload(zipBlob, zipName, 'Film roll ZIP');
-}
-
-async function generateRollSummaryCard(){
-  if (!state.db) {
-    message.textContent = 'Film Roll storage is unavailable.';
-    return;
-  }
-  const photos = (await getAllPhotos()).filter(p => p.filmBlob);
-  if (!photos.length) {
-    message.textContent = 'Take or import at least one photograph to generate a Roll Summary Card.';
-    return;
-  }
-  message.textContent = 'Generating Film Roll Summary Card…';
-
-  const totalCount = photos.length;
-  const totalBytes = photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0);
-  const mbText = (totalBytes / (1024 * 1024)).toFixed(1) + ' MB';
-
-  const counts = new Map();
-  let tempSum = 0;
-  let tempCount = 0;
-  for (const p of photos) {
-    const key = p.recipe || 'gold';
-    counts.set(key, (counts.get(key) || 0) + 1);
-    if (Number.isFinite(Number(p.settings?.temperature))) {
-      tempSum += Number(p.settings.temperature);
-      tempCount++;
-    }
-  }
-  let topKey = state.recipe;
-  let topCount = 0;
-  for (const [k, c] of counts.entries()) {
-    if (c > topCount) { topKey = k; topCount = c; }
-  }
-  const topStockName = (getRecipeEntry(topKey)?.name || topKey || 'Kodak Gold 200').toUpperCase();
-  const avgTemp = tempCount ? Math.round(tempSum / tempCount) : Number($('temperature').value || 5500);
-  const activeFrameNum = Math.min(state.rollLength, Math.max(1, state.rollFrame + 1));
-  const rollProgressLabel = `${String(activeFrameNum).padStart(2, '0')} / ${String(state.rollLength).padStart(2, '0')}`;
-
-  const traits = [];
-  if (state.expiredMode) traits.push('EXPIRED STOCK');
-  if (state.lightLeak > 0) traits.push(`LEAK ${state.lightLeak}% (#${state.lightLeakSeed})`);
-  if (state.splitShadowStrength > 0 || state.splitHighlightStrength > 0) {
-    traits.push(`SPLIT S:${state.splitShadowStrength}% H:${state.splitHighlightStrength}%`);
-  }
-  if (state.curveShadows !== 0 || state.curveMidtones !== 0 || state.curveHighlights !== 0) {
-    traits.push(`CURVE ${state.curveShadows}/${state.curveMidtones}/${state.curveHighlights}`);
-  }
-  if ($('filmBorder')?.value && $('filmBorder').value !== 'none') {
-    traits.push(`BORDER ${$('filmBorder').value.toUpperCase()}`);
-  }
-  const traitLine = traits.length ? traits.join(' · ') : 'CLEAN DARKROOM CALIBRATION';
-
-  const cardW = 1080, cardH = 1350;
-  const c = document.createElement('canvas');
-  c.width = cardW;
-  c.height = cardH;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = true;
-  g.imageSmoothingQuality = 'high';
-
-  const bgGrad = g.createLinearGradient(0, 0, 0, cardH);
-  bgGrad.addColorStop(0, '#131316');
-  bgGrad.addColorStop(0.55, '#0c0c0e');
-  bgGrad.addColorStop(1, '#080809');
-  g.fillStyle = bgGrad;
-  g.fillRect(0, 0, cardW, cardH);
-
-  // Subtle amber edge glow
-  const glow = g.createRadialGradient(cardW * 0.88, 90, 10, cardW * 0.88, 90, 420);
-  glow.addColorStop(0, 'rgba(232, 75, 46, 0.22)');
-  glow.addColorStop(1, 'rgba(232, 75, 46, 0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, cardW, cardH);
-
-  // Outer card frame
-  g.strokeStyle = '#2d2d32';
-  g.lineWidth = 2;
-  g.strokeRect(42, 42, cardW - 84, cardH - 84);
-
-  // Header
-  g.fillStyle = '#e84b2e';
-  g.font = '700 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-  g.textAlign = 'left';
-  g.fillText('AOMSAMUT FILM LAB · ROLL DOSSIER', 76, 102);
-
-  g.fillStyle = '#8f8f95';
-  g.font = '600 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-  g.textAlign = 'right';
-  g.fillText(new Date().toISOString().slice(0, 10), cardW - 76, 102);
-
-  g.fillStyle = '#f2f2f0';
-  g.font = '700 54px Georgia, serif';
-  g.textAlign = 'left';
-  g.fillText('Film Roll Summary', 76, 172);
-
-  // Hero strip of up to 4 recent frames
-  const stripTop = 212;
-  const stripH = 440;
-  const stripGap = 18;
-  const recent = photos.slice(0, 4).reverse();
-  const slotW = (cardW - 152 - stripGap * (recent.length - 1)) / Math.max(1, recent.length);
-
-  for (let i = 0; i < recent.length; i++) {
-    const p = recent[i];
-    const x = 76 + i * (slotW + stripGap);
-    g.fillStyle = '#19191d';
-    g.fillRect(x, stripTop, slotW, stripH);
-    g.strokeStyle = '#2e2e34';
-    g.lineWidth = 1.5;
-    g.strokeRect(x, stripTop, slotW, stripH);
-
-    const url = URL.createObjectURL(p.filmBlob);
-    try {
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      const padInner = 10;
-      const iw = slotW - padInner * 2;
-      const ih = stripH - padInner * 2;
-      const srcRatio = (img.naturalWidth || img.width || 1) / Math.max(1, (img.naturalHeight || img.height || 1));
-      const dstRatio = iw / ih;
-      let sx = 0, sy = 0, sw = img.naturalWidth || img.width || iw, sh = img.naturalHeight || img.height || ih;
-      if (srcRatio > dstRatio) { sw = sh * dstRatio; sx = ((img.naturalWidth || img.width || iw) - sw) / 2; }
-      else { sh = sw / dstRatio; sy = ((img.naturalHeight || img.height || ih) - sh) / 2; }
-      g.drawImage(img, sx, sy, sw, sh, x + padInner, stripTop + padInner, iw, ih);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  }
-
-  // Stats grid (2x2)
-  const gridTop = 696;
-  const colW = (cardW - 172) / 2;
-  const rowH = 172;
-  const metrics = [
-    ['TOTAL FRAMES', `${totalCount} ${totalCount === 1 ? 'FRAME' : 'FRAMES'}`, `ARCHIVE SIZE · ${mbText}`],
-    ['SIGNATURE STOCK', topStockName, `${topCount} OF ${totalCount} ${topCount === 1 ? 'SHOT' : 'SHOTS'}`],
-    ['CASSETTE PROGRESS', rollProgressLabel, `${state.rollLength}-FRAME ROLL · AVG ${avgTemp} K`],
-    ['DARKROOM NOTES', traitLine, `ACTIVE LOOK · ${(getRecipeEntry(state.recipe)?.name || state.recipe).toUpperCase()}`]
-  ];
-
-  metrics.forEach(([label, val, sub], idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const bx = 76 + col * (colW + 20);
-    const by = gridTop + row * (rowH + 18);
-
-    g.fillStyle = '#151518';
-    g.fillRect(bx, by, colW, rowH);
-    g.strokeStyle = '#2a2a30';
-    g.lineWidth = 1.5;
-    g.strokeRect(bx, by, colW, rowH);
-
-    g.fillStyle = '#e84b2e';
-    g.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-    g.textAlign = 'left';
-    g.fillText(label, bx + 22, by + 36);
-
-    g.fillStyle = '#f2f2f0';
-    g.font = idx === 3
-      ? '700 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif'
-      : '700 32px Georgia, serif';
-    const clippedVal = val.length > 26 ? val.slice(0, 25) + '…' : val;
-    g.fillText(clippedVal, bx + 22, by + 88);
-
-    g.fillStyle = '#929298';
-    g.font = '600 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-    g.fillText(sub.length > 42 ? sub.slice(0, 41) + '…' : sub, bx + 22, by + 136);
-  });
-
-  // Footer bar
-  g.fillStyle = '#8f8f95';
-  g.font = '600 14px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
-  g.textAlign = 'center';
-  g.fillText('AOMSAMUT FILM LAB · CAMERA EDITION · SHAREABLE ROLL CARD', cardW / 2, cardH - 72);
-
-  const blob = await canvasBlob(c, 0.95);
-  await shareOrDownload(blob, `aomsamut-roll-card-${new Date().toISOString().slice(0, 10)}.jpg`, 'Film roll summary card');
 }
 
 async function generateContactSheet(){
@@ -2212,6 +2054,117 @@ async function generateContactSheet(){
   await shareOrDownload(blob, `aomsamut-contact-sheet-${new Date().toISOString().slice(0, 10)}.jpg`, 'Contact sheet');
 }
 
+async function generateRollSummaryCard(){
+  if (!state.db) {
+    message.textContent = 'Film Roll storage is unavailable.';
+    return;
+  }
+  const photos = (await getAllPhotos()).filter(p => p.filmBlob).reverse();
+  if (!photos.length) {
+    message.textContent = 'Take or import at least one photograph to generate a Roll Summary Card.';
+    return;
+  }
+  message.textContent = 'Generating Film Roll Summary Card…';
+
+  const counts = {};
+  for (const p of photos) {
+    const key = p.recipe || 'gold';
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  const sortedStocks = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const topKey = sortedStocks[0]?.[0] || state.recipe;
+  const topName = getRecipeEntry(topKey)?.name || topKey;
+  const totalBytes = photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0), 0);
+  const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
+  const pp = Number(state.pushPullStops || 0);
+  const ppText = pp > 0 ? `PUSH +${pp} STOP${pp === 1 ? '' : 'S'}` : (pp < 0 ? `PULL ${pp} STOP${Math.abs(pp) === 1 ? '' : 'S'}` : 'STANDARD DEV');
+  const batchText = state.filmBatchNote ? ` · BATCH: ${state.filmBatchNote.toUpperCase()}` : '';
+
+  const cardCanvas = document.createElement('canvas');
+  cardCanvas.width = 1080;
+  cardCanvas.height = 1350;
+  const cctx = cardCanvas.getContext('2d');
+  cctx.imageSmoothingEnabled = true;
+  cctx.imageSmoothingQuality = 'high';
+
+  cctx.fillStyle = '#0e0e10';
+  cctx.fillRect(0, 0, cardCanvas.width, cardCanvas.height);
+
+  cctx.strokeStyle = '#2d2d32';
+  cctx.lineWidth = 3;
+  cctx.strokeRect(42, 42, cardCanvas.width - 84, cardCanvas.height - 84);
+
+  cctx.fillStyle = '#e84b2e';
+  cctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  cctx.textAlign = 'left';
+  cctx.fillText('AOMSAMUT FILM LAB · ROLL SUMMARY', 84, 112);
+
+  cctx.fillStyle = '#f2f2f0';
+  cctx.font = '700 54px Georgia, serif';
+  cctx.fillText(topName, 84, 184);
+
+  cctx.fillStyle = '#9a9a9f';
+  cctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  cctx.fillText(`CASSETTE ${String(state.rollLength)} EXP · ${photos.length} ${photos.length === 1 ? 'FRAME' : 'FRAMES'} · ${totalMb} MB`, 84, 228);
+
+  cctx.fillStyle = '#d4d4d8';
+  cctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  cctx.fillText(`${ppText}${batchText}`, 84, 256);
+
+  const stripTop = 286;
+  const stripH = 548;
+  const previewItems = photos.slice(-3);
+  const gap = 22;
+  const slotW = (cardCanvas.width - 168 - gap * (previewItems.length - 1)) / previewItems.length;
+
+  for (let i = 0; i < previewItems.length; i++) {
+    const p = previewItems[i];
+    const x = 84 + i * (slotW + gap);
+    cctx.fillStyle = '#19191c';
+    cctx.fillRect(x, stripTop, slotW, stripH);
+
+    const url = URL.createObjectURL(p.filmBlob);
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const scale = Math.min(slotW / (img.naturalWidth || img.width || 1), stripH / (img.naturalHeight || img.height || 1));
+      const dw = Math.max(1, Math.round((img.naturalWidth || img.width || slotW) * scale));
+      const dh = Math.max(1, Math.round((img.naturalHeight || img.height || stripH) * scale));
+      cctx.drawImage(img, x + Math.round((slotW - dw) / 2), stripTop + Math.round((stripH - dh) / 2), dw, dh);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  const statsY = 910;
+  cctx.fillStyle = '#f2f2f0';
+  cctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  cctx.fillText('STOCK BREAKDOWN', 84, statsY);
+
+  const breakdownRows = sortedStocks.slice(0, 4);
+  breakdownRows.forEach(([key, count], idx) => {
+    const ry = statsY + 46 + idx * 42;
+    const label = getRecipeEntry(key)?.name || key;
+    cctx.fillStyle = '#c8c8cc';
+    cctx.font = '500 22px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    cctx.textAlign = 'left';
+    cctx.fillText(label, 84, ry);
+
+    cctx.fillStyle = idx === 0 ? '#e84b2e' : '#8f8f95';
+    cctx.font = '700 22px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    cctx.textAlign = 'right';
+    cctx.fillText(`${count} ${count === 1 ? 'FRAME' : 'FRAMES'}`, cardCanvas.width - 84, ry);
+  });
+
+  cctx.fillStyle = '#8f8f95';
+  cctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  cctx.textAlign = 'center';
+  cctx.fillText(`GENERATED ${new Date().toISOString().slice(0, 10)} · AOMSAMUT FILM LAB`, cardCanvas.width / 2, cardCanvas.height - 74);
+
+  const blob = await canvasBlob(cardCanvas, 0.94);
+  await shareOrDownload(blob, `aomsamut-roll-card-${new Date().toISOString().slice(0, 10)}.jpg`, 'Film roll summary card');
+}
+
 async function exportRollBackupJson(){
   const photos = state.db ? await getAllPhotos() : [];
   const payload = {
@@ -2220,10 +2173,16 @@ async function exportRollBackupJson(){
     exportedAt: new Date().toISOString(),
     activeRecipe: state.recipe,
     customRecipe: state.customRecipe,
+    development: {
+      pushPullStops: Number(state.pushPullStops || 0),
+      filmBatchNote: state.filmBatchNote || ''
+    },
     settings: values(),
     rollSummary: {
       count: photos.length,
-      totalBytes: photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0)
+      totalBytes: photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0),
+      pushPullStops: Number(state.pushPullStops || 0),
+      filmBatchNote: state.filmBatchNote || ''
     },
     frames: photos.map((p, idx) => ({
       frame: idx + 1,
@@ -2236,6 +2195,8 @@ async function exportRollBackupJson(){
       pixelHeight: p.pixelHeight,
       megapixels: p.megapixels,
       lutName: p.lutName || 'None',
+      pushPullStops: p.settings?.pushPullStops ?? Number(state.pushPullStops || 0),
+      filmBatchNote: p.settings?.filmBatchNote ?? (state.filmBatchNote || ''),
       location: p.location || null
     }))
   };
@@ -2258,6 +2219,9 @@ function formatPhotoMetadata(photo){
   const rName = getRecipeEntry(photo.recipe)?.name || photo.recipe;
   if (rName) parts.push(rName);
   if (photo.settings?.temperature) parts.push(`${Math.round(photo.settings.temperature)} K`);
+  const pp = Number(photo.settings?.pushPullStops || 0);
+  if (pp !== 0) parts.push(`${pp > 0 ? '+' + pp : pp} DEV`);
+  if (photo.settings?.filmBatchNote) parts.push(`BATCH: ${photo.settings.filmBatchNote}`);
   if (photo.location?.latitude != null && photo.location?.longitude != null) {
     parts.push(`GPS ${photo.location.latitude.toFixed(4)}, ${photo.location.longitude.toFixed(4)}`);
   }
@@ -2369,8 +2333,8 @@ $('galleryExpand').addEventListener('click', () => {
   const expanded = $('gallery').classList.toggle('expanded');
   $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
 });
-$('gallerySheet').addEventListener('click', () => generateContactSheet());
 $('galleryCard').addEventListener('click', () => generateRollSummaryCard());
+$('gallerySheet').addEventListener('click', () => generateContactSheet());
 $('galleryZip').addEventListener('click', () => exportRollZip());
 $('galleryBackup').addEventListener('click', () => exportRollBackupJson());
 $('galleryClear').addEventListener('click', async () => {
@@ -2465,12 +2429,17 @@ function currentSettings(){
   const v = values();
   const p = getProfileEntry(state.recipe);
   const isNatural = state.processing === 'natural';
+  const pp = Number(state.pushPullStops || 0);
+  const ppContrastFactor = 1 + pp * 0.085;
+  const ppGrainBoost = pp > 0 ? pp * 8.5 : pp * 2.5;
   return {
     exposure: Math.pow(2, v.exposure),
     warmth: isNatural ? v.warmth : (p.warmth + v.warmth),
     saturation: isNatural ? (v.saturation / 100) : (p.saturation * (v.saturation / 100)),
-    contrast: isNatural ? (v.contrast / 100) : (p.contrast * (v.contrast / 100)),
-    grain: Math.max(0, v.grain),
+    contrast: (isNatural ? (v.contrast / 100) : (p.contrast * (v.contrast / 100))) * ppContrastFactor,
+    grain: Math.max(0, Math.min(100, v.grain + ppGrainBoost)),
+    pushPullStops: pp,
+    filmBatchNote: state.filmBatchNote || '',
     temperature: v.temperature,
     tint: v.tint,
     green: isNatural ? 0 : p.green,
@@ -2485,13 +2454,11 @@ function currentSettings(){
     lightLeak: state.lightLeak,
     lightLeakSeed: state.lightLeakSeed,
     expiredMode: state.expiredMode,
+    splitShadowWarm: state.splitShadowWarm,
+    splitHighlightWarm: state.splitHighlightWarm,
     curveShadows: state.curveShadows,
     curveMidtones: state.curveMidtones,
-    curveHighlights: state.curveHighlights,
-    splitShadowHue: state.splitShadowHue,
-    splitShadowStrength: state.splitShadowStrength,
-    splitHighlightHue: state.splitHighlightHue,
-    splitHighlightStrength: state.splitHighlightStrength
+    curveHighlights: state.curveHighlights
   };
 }
 function evaluateToneCurveValue(x, s=state.curveShadows, m=state.curveMidtones, h=state.curveHighlights){
@@ -2503,10 +2470,6 @@ function evaluateToneCurveValue(x, s=state.curveShadows, m=state.curveMidtones, 
   const midW = Math.exp(-Math.pow((x - 0.50) / 0.24, 2));
   const hiW = Math.exp(-Math.pow((x - 0.78) / 0.22, 2));
   return clamp(x + sShift * shadowW + mShift * midW + hShift * hiW);
-}
-function hueTintCoefficients(deg){
-  const rad = ((Number(deg) || 0) * Math.PI) / 180;
-  return [Math.cos(rad), Math.cos(rad - 2.094395), Math.cos(rad + 2.094395)];
 }
 function parseCubeLut(text){
   const rows = [];
@@ -2556,15 +2519,12 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
   const grainAmount = Math.max(0, settings.grain || 0);
   const halation = Math.max(0, (settings.halation || 0) / 100);
   const expired = !!settings.expiredMode;
+  const splitShadowWarm = (settings.splitShadowWarm || 0) / 50;
+  const splitHighlightWarm = (settings.splitHighlightWarm || 0) / 50;
   const cS = settings.curveShadows || 0;
   const cM = settings.curveMidtones || 0;
   const cH = settings.curveHighlights || 0;
   const hasCurve = (cS !== 0 || cM !== 0 || cH !== 0);
-  const sAmt = Math.max(0, Math.min(100, settings.splitShadowStrength || 0)) / 100 * 28;
-  const hAmt = Math.max(0, Math.min(100, settings.splitHighlightStrength || 0)) / 100 * 28;
-  const hasSplit = (sAmt > 0 || hAmt > 0);
-  const sRgb = hueTintCoefficients(settings.splitShadowHue);
-  const hRgb = hueTintCoefficients(settings.splitHighlightHue);
   const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
   const tint = settings.tint || 0;
   const greenBias = settings.green || 0;
@@ -2591,18 +2551,19 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     g += greenBias*6.5*midtones + tint*0.38 + hiWarm*0.4*highlights;
     b += -warm*0.72 + blueBias*5.5*midtones + shadowCool*6.2*shadows - hiWarm*2.1*highlights;
 
+    if (splitShadowWarm !== 0) {
+      r += splitShadowWarm * 14 * shadows;
+      b -= splitShadowWarm * 14 * shadows;
+    }
+    if (splitHighlightWarm !== 0) {
+      r += splitHighlightWarm * 14 * highlights;
+      b -= splitHighlightWarm * 14 * highlights;
+    }
+
     if (expired) {
       r += shadows * 11.0 - highlights * 5.0;
       g += midtones * 6.5 - shadows * 4.5;
       b += highlights * 12.0 - shadows * 6.0;
-    }
-
-    if (hasSplit) {
-      const sw = shadows * sAmt;
-      const hw = highlights * hAmt;
-      r += sRgb[0] * sw + hRgb[0] * hw;
-      g += sRgb[1] * sw + hRgb[1] * hw;
-      b += sRgb[2] * sw + hRgb[2] * hw;
     }
 
     r = 128 + (r - 128) * contrast;
@@ -2638,7 +2599,7 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     if (effGrain > 0) {
       noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
       const grainWeight = 1 - Math.max(0, (lum / 255 - 0.75) * 2.5);
-      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, effGrain) * 0.24 * grainWeight;
+      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(34, effGrain) * 0.26 * grainWeight;
       r += n; g += n; b += n;
     }
 
@@ -2716,81 +2677,8 @@ function applyOptionalFrameAndStamp(srcCanvas){
   const caption = ($('frameCaption')?.value || '').trim();
   if (borderMode === 'none' && !showDate && !caption) return srcCanvas;
 
-  if (borderMode === 'sprocket') {
-    const sidePad = Math.max(20, Math.round(srcCanvas.width * 0.04));
-    const railH = Math.max(46, Math.round(srcCanvas.height * 0.062));
-    const bottomPad = (showDate || caption) ? Math.max(30, Math.round(srcCanvas.height * 0.036)) : Math.max(18, Math.round(railH * 0.42));
-    const out = document.createElement('canvas');
-    out.width = srcCanvas.width + sidePad * 2;
-    out.height = srcCanvas.height + railH * 2 + bottomPad;
-    const octx = out.getContext('2d');
-    octx.imageSmoothingEnabled = true;
-    octx.imageSmoothingQuality = 'high';
-
-    // Warm darkroom 35mm carrier strip
-    octx.fillStyle = '#141210';
-    octx.fillRect(0, 0, out.width, out.height);
-
-    // Subtle orange emulsion edge guide lines
-    octx.strokeStyle = 'rgba(232, 112, 42, 0.45)';
-    octx.lineWidth = Math.max(1.5, Math.round(railH * 0.03));
-    octx.strokeRect(sidePad * 0.55, railH * 0.78, out.width - sidePad * 1.1, srcCanvas.height + railH * 0.44);
-
-    // Draw photograph inside film gate
-    octx.drawImage(srcCanvas, sidePad, railH);
-
-    // Sprocket perforations along top and bottom rails
-    const holeW = Math.max(10, Math.round(railH * 0.24));
-    const holeH = Math.max(14, Math.round(railH * 0.36));
-    const holeR = Math.max(2, Math.round(holeW * 0.22));
-    const pitch = Math.max(24, Math.round(holeW * 2.35));
-    const topHoleY = Math.round((railH - holeH) * 0.5);
-    const botHoleY = railH + srcCanvas.height + Math.round((railH - holeH) * 0.5);
-
-    const roundHole = (hx, hy, hw, hh, hr) => {
-      octx.beginPath();
-      octx.moveTo(hx + hr, hy);
-      octx.lineTo(hx + hw - hr, hy);
-      octx.quadraticCurveTo(hx + hw, hy, hx + hw, hy + hr);
-      octx.lineTo(hx + hw, hy + hh - hr);
-      octx.quadraticCurveTo(hx + hw, hy + hh, hx + hw - hr, hy + hh);
-      octx.lineTo(hx + hr, hy + hh);
-      octx.quadraticCurveTo(hx, hy + hh, hx, hy + hh - hr);
-      octx.lineTo(hx, hy + hr);
-      octx.quadraticCurveTo(hx, hy, hx + hr, hy);
-      octx.closePath();
-    };
-
-    octx.fillStyle = '#09090a';
-    for (let hx = sidePad; hx + holeW <= out.width - sidePad; hx += pitch) {
-      roundHole(hx, topHoleY, holeW, holeH, holeR);
-      octx.fill();
-      roundHole(hx, botHoleY, holeW, holeH, holeR);
-      octx.fill();
-    }
-
-    // Frame stock markings & optional date/caption
-    const stockTag = (getRecipeEntry(state.recipe)?.short || 'AOMSAMUT 35MM').toUpperCase();
-    const frameTag = `${String(Math.min(state.rollLength, state.rollFrame + 1)).padStart(2, '0')}A`;
-    const fontPx = Math.max(12, Math.round(Math.min(out.width, out.height) * 0.018));
-    octx.font = `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
-    octx.textBaseline = 'middle';
-
-    const metaY = out.height - bottomPad * 0.5;
-    octx.fillStyle = '#e87838';
-    octx.textAlign = 'left';
-    const leftText = caption ? `${frameTag} · ${stockTag} · ${caption}` : `${frameTag} · ${stockTag}`;
-    octx.fillText(leftText, sidePad, metaY);
-
-    if (showDate) {
-      octx.fillStyle = '#e85b34';
-      octx.textAlign = 'right';
-      octx.fillText(new Date().toISOString().slice(0, 10), out.width - sidePad, metaY);
-    }
-    return out;
-  }
-
-  const pad = borderMode === 'none' ? 0 : Math.max(24, Math.round(Math.min(srcCanvas.width, srcCanvas.height) * 0.045));
+  const isSprocket = borderMode === 'sprocket';
+  const pad = borderMode === 'none' ? 0 : Math.max(24, Math.round(Math.min(srcCanvas.width, srcCanvas.height) * (isSprocket ? 0.065 : 0.045)));
   const extraBottom = (showDate || caption) ? Math.max(28, Math.round(srcCanvas.height * 0.04)) : 0;
   const out = document.createElement('canvas');
   out.width = srcCanvas.width + pad * 2;
@@ -2799,9 +2687,22 @@ function applyOptionalFrameAndStamp(srcCanvas){
   octx.imageSmoothingEnabled = true;
   octx.imageSmoothingQuality = 'high';
 
-  octx.fillStyle = borderMode === 'dark' ? '#121214' : '#f4f2ec';
+  octx.fillStyle = (borderMode === 'dark' || isSprocket) ? '#121214' : '#f4f2ec';
   octx.fillRect(0, 0, out.width, out.height);
   octx.drawImage(srcCanvas, pad, pad);
+
+  if (isSprocket) {
+    const holeW = Math.max(8, Math.round(pad * 0.34));
+    const holeH = Math.max(12, Math.round(pad * 0.52));
+    const step = Math.max(holeW * 2.2, Math.round(out.width / 14));
+    const topY = Math.round((pad - holeH) / 2);
+    const botY = out.height - extraBottom - pad + Math.round((pad - holeH) / 2);
+    octx.fillStyle = '#09090b';
+    for (let sx = pad; sx < out.width - pad - holeW; sx += step) {
+      octx.fillRect(sx, topY, holeW, holeH);
+      octx.fillRect(sx, botY, holeW, holeH);
+    }
+  }
 
   const fontPx = Math.max(14, Math.round(Math.min(out.width, out.height) * 0.022));
   octx.font = `600 ${fontPx}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
@@ -2809,12 +2710,12 @@ function applyOptionalFrameAndStamp(srcCanvas){
 
   if (showDate) {
     const stamp = new Date().toISOString().slice(0, 10);
-    octx.fillStyle = borderMode === 'dark' ? '#e86f38' : '#d84b28';
+    octx.fillStyle = (borderMode === 'dark' || isSprocket) ? '#e86f38' : '#d84b28';
     octx.textAlign = 'right';
     octx.fillText(stamp, out.width - Math.max(14, pad), out.height - (pad + extraBottom) / 2);
   }
   if (caption) {
-    octx.fillStyle = borderMode === 'dark' ? '#e6e6e2' : '#232320';
+    octx.fillStyle = (borderMode === 'dark' || isSprocket) ? '#e6e6e2' : '#232320';
     octx.textAlign = 'left';
     octx.fillText(caption, Math.max(14, pad), out.height - (pad + extraBottom) / 2);
   }
@@ -2823,10 +2724,17 @@ function applyOptionalFrameAndStamp(srcCanvas){
 
 function updateLabels(){
   const v = values();
+  const hal = Math.max(0, Math.min(100, Math.round(Number(state.halation || 0))));
   $('exposureValue').textContent = (v.exposure > 0 ? '+' : '') + v.exposure.toFixed(1);
   $('warmthValue').textContent = (v.warmth > 0 ? '+' : '') + v.warmth;
   $('saturationValue').textContent = v.saturation + '%';
   $('grainValue').textContent = v.grain + '%';
+  if ($('grainValueMain')) $('grainValueMain').textContent = v.grain + '%';
+  if ($('grainMain')) $('grainMain').value = v.grain;
+  if ($('halationValueMain')) $('halationValueMain').textContent = hal + '%';
+  if ($('halationMain')) $('halationMain').value = hal;
+  if ($('halationValueDrawer')) $('halationValueDrawer').textContent = hal + '%';
+  if ($('halationDrawer')) $('halationDrawer').value = hal;
   $('contrastValue').textContent = v.contrast + '%';
   $('temperatureValue').textContent = Math.round(v.temperature) + ' K';
   $('tintValue').textContent = (v.tint > 0 ? '+' : '') + v.tint;
@@ -2961,13 +2869,11 @@ function buildRecipePayload(customName, customShort){
     lightLeak: state.lightLeak,
     lightLeakSeed: state.lightLeakSeed,
     expiredMode: state.expiredMode,
+    splitShadowWarm: state.splitShadowWarm,
+    splitHighlightWarm: state.splitHighlightWarm,
     curveShadows: state.curveShadows,
     curveMidtones: state.curveMidtones,
     curveHighlights: state.curveHighlights,
-    splitShadowHue: state.splitShadowHue,
-    splitShadowStrength: state.splitShadowStrength,
-    splitHighlightHue: state.splitHighlightHue,
-    splitHighlightStrength: state.splitHighlightStrength,
     profile: { ...baseProfile }
   };
 }
@@ -2979,8 +2885,248 @@ function saveCurrentAsCustomRecipe(customName, customShort){
   message.textContent = `Saved "${state.customRecipe.name}" as your Custom Film Look.`;
 }
 
+const DARKROOM_STARTER_PRESETS = {
+  cine_still: {
+    id: 'cine_still',
+    name: 'Cine Still',
+    short: 'CINE STILL',
+    desc: 'Rich tungsten halation · Cinema contrast · Cool teal shadows & warm highlights',
+    recipe: 'chrome',
+    exposure: 0.0,
+    warmth: 2,
+    saturation: 106,
+    contrast: 112,
+    grain: 24,
+    temperature: 4900,
+    tint: 4,
+    halation: 62,
+    vignette: 18,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: -24,
+    splitHighlightWarm: 24,
+    curveShadows: -10,
+    curveMidtones: 4,
+    curveHighlights: 12
+  },
+  nostalgic_fade: {
+    id: 'nostalgic_fade',
+    name: 'Nostalgic Fade',
+    short: 'NOSTALGIC',
+    desc: 'Lifted matte shadows · Warm golden cast · Soft grain & gentle vignette',
+    recipe: 'gold',
+    exposure: 0.1,
+    warmth: 8,
+    saturation: 94,
+    contrast: 88,
+    grain: 32,
+    temperature: 6300,
+    tint: 6,
+    halation: 22,
+    vignette: 26,
+    lightLeak: 28,
+    expiredMode: true,
+    splitShadowWarm: 14,
+    splitHighlightWarm: 18,
+    curveShadows: 24,
+    curveMidtones: 5,
+    curveHighlights: -10
+  },
+  moody_lab: {
+    id: 'moody_lab',
+    name: 'Moody Lab',
+    short: 'MOODY LAB',
+    desc: 'Deep shadows · Controlled highlights · Cool shadow tint & crisp contrast',
+    recipe: 'portra800',
+    exposure: -0.2,
+    warmth: -4,
+    saturation: 82,
+    contrast: 118,
+    grain: 28,
+    temperature: 5100,
+    tint: -4,
+    halation: 16,
+    vignette: 34,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: -28,
+    splitHighlightWarm: 6,
+    curveShadows: -22,
+    curveMidtones: -4,
+    curveHighlights: -12
+  }
+};
+
+function applyStarterPreset(presetKey){
+  const preset = getStarterPresetById(presetKey);
+  if (!preset) return;
+  if (preset.recipe && (recipes[preset.recipe] || (preset.recipe === 'custom' && state.customRecipe))) {
+    selectRecipe(preset.recipe);
+  }
+  $('exposure').value = preset.exposure;
+  $('warmth').value = preset.warmth;
+  $('saturation').value = preset.saturation;
+  $('grain').value = preset.grain;
+  $('contrast').value = preset.contrast;
+  $('temperature').value = $('temperatureDrawer').value = preset.temperature;
+  $('tint').value = $('tintDrawer').value = preset.tint;
+  state.halation = preset.halation;
+  state.vignette = preset.vignette;
+  state.lightLeak = preset.lightLeak;
+  state.expiredMode = !!preset.expiredMode;
+  state.splitShadowWarm = preset.splitShadowWarm;
+  state.splitHighlightWarm = preset.splitHighlightWarm;
+  state.curveShadows = preset.curveShadows;
+  state.curveMidtones = preset.curveMidtones;
+  state.curveHighlights = preset.curveHighlights;
+  state.activeStarterPreset = preset.id;
+  persistCameraPrefs();
+  updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+  message.textContent = `Applied "${preset.name}" starter preset.`;
+}
+
+function getAllStarterPresets(){
+  return Object.values(DARKROOM_STARTER_PRESETS).concat(state.customStarterPresets || []);
+}
+
+function getStarterPresetById(presetKey){
+  if (!presetKey) return null;
+  if (DARKROOM_STARTER_PRESETS[presetKey]) return DARKROOM_STARTER_PRESETS[presetKey];
+  return (state.customStarterPresets || []).find(p => p.id === presetKey) || null;
+}
+
+function saveCurrentAsStarterPreset(customName, customDesc){
+  const v = values();
+  const cleanName = (customName || '').trim().slice(0, 32) || `Starter ${((state.customStarterPresets || []).length + 1)}`;
+  const cleanDesc = (customDesc || '').trim().slice(0, 72) ||
+    `${getRecipeEntry(state.recipe)?.name || 'Film'} · Exp ${(v.exposure > 0 ? '+' : '') + v.exposure.toFixed(1)} · Grain ${v.grain}% · Hal ${Math.round(state.halation || 0)}%`;
+  const id = 'starter_custom_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  const entry = {
+    id,
+    custom: true,
+    name: cleanName,
+    short: cleanName.slice(0, 14).toUpperCase(),
+    desc: cleanDesc,
+    recipe: state.recipe,
+    exposure: Number(v.exposure),
+    warmth: Number(v.warmth),
+    saturation: Number(v.saturation),
+    contrast: Number(v.contrast),
+    grain: Number(v.grain),
+    temperature: Number(v.temperature),
+    tint: Number(v.tint),
+    halation: Math.max(0, Math.min(100, Math.round(Number(state.halation || 0)))),
+    vignette: Math.max(0, Math.min(100, Math.round(Number(state.vignette || 0)))),
+    lightLeak: Math.max(0, Math.min(100, Math.round(Number(state.lightLeak || 0)))),
+    expiredMode: !!state.expiredMode,
+    splitShadowWarm: Number(state.splitShadowWarm || 0),
+    splitHighlightWarm: Number(state.splitHighlightWarm || 0),
+    curveShadows: Number(state.curveShadows || 0),
+    curveMidtones: Number(state.curveMidtones || 0),
+    curveHighlights: Number(state.curveHighlights || 0)
+  };
+  state.customStarterPresets = (state.customStarterPresets || []).concat(entry);
+  state.activeStarterPreset = entry.id;
+  try { localStorage.setItem('aomsamutCustomStarterPresets', JSON.stringify(state.customStarterPresets)); } catch (e) {}
+  persistCameraPrefs();
+  message.textContent = `Saved "${entry.name}" to custom darkroom starter presets.`;
+  return entry;
+}
+
+function deleteCustomStarterPreset(presetId){
+  const before = state.customStarterPresets || [];
+  const target = before.find(p => p.id === presetId);
+  state.customStarterPresets = before.filter(p => p.id !== presetId);
+  if (state.activeStarterPreset === presetId) state.activeStarterPreset = null;
+  try { localStorage.setItem('aomsamutCustomStarterPresets', JSON.stringify(state.customStarterPresets)); } catch (e) {}
+  persistCameraPrefs();
+  if (target) message.textContent = `Removed custom starter preset "${target.name}".`;
+}
+
+function normalizeImportedStarterPreset(item, index=0){
+  if (!item || typeof item !== 'object') return null;
+  const rawName = String(item.name || item.title || `Imported Starter ${index + 1}`).trim().slice(0, 32);
+  if (!rawName) return null;
+  const num = (val, fallback, min, max) => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  };
+  const recipeKey = (typeof item.recipe === 'string' && (recipes[item.recipe] || item.recipe === 'custom')) ? item.recipe : 'gold';
+  return {
+    id: 'starter_custom_' + Date.now().toString(36) + '_' + index + '_' + Math.random().toString(36).slice(2, 6),
+    custom: true,
+    name: rawName,
+    short: String(item.short || rawName).trim().slice(0, 14).toUpperCase() || 'STARTER',
+    desc: String(item.desc || 'Imported darkroom starter preset').trim().slice(0, 72),
+    recipe: recipeKey,
+    exposure: num(item.exposure, 0, -1.5, 1.5),
+    warmth: num(item.warmth, 0, -30, 30),
+    saturation: num(item.saturation, 100, 50, 160),
+    contrast: num(item.contrast, 100, 75, 130),
+    grain: num(item.grain, 0, 0, 100),
+    temperature: num(item.temperature, 5500, 2500, 9000),
+    tint: num(item.tint, 0, -50, 50),
+    halation: num(item.halation, 0, 0, 100),
+    vignette: num(item.vignette, 0, 0, 100),
+    lightLeak: num(item.lightLeak, 0, 0, 100),
+    expiredMode: !!item.expiredMode,
+    splitShadowWarm: num(item.splitShadowWarm, 0, -50, 50),
+    splitHighlightWarm: num(item.splitHighlightWarm, 0, -50, 50),
+    curveShadows: num(item.curveShadows, 0, -50, 50),
+    curveMidtones: num(item.curveMidtones, 0, -50, 50),
+    curveHighlights: num(item.curveHighlights, 0, -50, 50)
+  };
+}
+
+function exportCustomStarterPresetsJson(){
+  const customList = state.customStarterPresets || [];
+  if (!customList.length) {
+    message.textContent = 'Save at least one custom starter preset first to export JSON.';
+    return;
+  }
+  const payload = {
+    app: 'AOMSAMUT FILM LAB',
+    type: 'custom-starter-presets',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    presets: customList.map(p => ({
+      name: p.name,
+      short: p.short,
+      desc: p.desc,
+      recipe: p.recipe,
+      exposure: p.exposure,
+      warmth: p.warmth,
+      saturation: p.saturation,
+      contrast: p.contrast,
+      grain: p.grain,
+      temperature: p.temperature,
+      tint: p.tint,
+      halation: p.halation,
+      vignette: p.vignette,
+      lightLeak: p.lightLeak,
+      expiredMode: !!p.expiredMode,
+      splitShadowWarm: p.splitShadowWarm,
+      splitHighlightWarm: p.splitHighlightWarm,
+      curveShadows: p.curveShadows,
+      curveMidtones: p.curveMidtones,
+      curveHighlights: p.curveHighlights
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `aomsamut-starter-presets-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  message.textContent = `Exported ${customList.length} custom starter ${customList.length === 1 ? 'preset' : 'presets'} as JSON.`;
+}
+
 function exportActiveRecipeJson(){
   const active = getRecipeEntry(state.recipe);
+  const v = values();
   const payload = {
     app: 'AOMSAMUT FILM LAB',
     version: 1,
@@ -2988,24 +3134,22 @@ function exportActiveRecipeJson(){
     recipeKey: state.recipe,
     recipe: {
       name: active.name,
-      short: active.short || active.name.slice(0, 14).toUpperCase(),
+      short: active.short,
       desc: active.desc,
-      warm: Number($('warmth').value),
-      sat: Number($('saturation').value),
-      con: Number($('contrast').value),
-      adjustments: values(),
+      warm: v.warmth,
+      sat: v.saturation,
+      con: v.contrast,
+      adjustments: { ...v },
       vignette: state.vignette,
       halation: state.halation,
       lightLeak: state.lightLeak,
       lightLeakSeed: state.lightLeakSeed,
       expiredMode: state.expiredMode,
+      splitShadowWarm: state.splitShadowWarm,
+      splitHighlightWarm: state.splitHighlightWarm,
       curveShadows: state.curveShadows,
       curveMidtones: state.curveMidtones,
       curveHighlights: state.curveHighlights,
-      splitShadowHue: state.splitShadowHue,
-      splitShadowStrength: state.splitShadowStrength,
-      splitHighlightHue: state.splitHighlightHue,
-      splitHighlightStrength: state.splitHighlightStrength,
       profile: { ...getProfileEntry(state.recipe) }
     }
   };
@@ -3025,6 +3169,21 @@ sliders.forEach(id => $(id).addEventListener('input', () => {
   updatePreview();
   if (state.stream && video.readyState >= 2) renderLivePreview();
 }));
+$('grainMain')?.addEventListener('input', e => {
+  $('grain').value = e.target.value;
+  updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+});
+$('halationMain')?.addEventListener('input', e => {
+  state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+  updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+});
+$('halationDrawer')?.addEventListener('input', e => {
+  state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+  updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+});
 
 function syncWhiteBalance(source){
   const temp = Number(source === 'drawer' ? $('temperatureDrawer').value : $('temperature').value);
@@ -3058,6 +3217,9 @@ function persistCameraPrefs(){
       histogramOn: state.histogramOn,
       splitWipeOn: state.splitWipeOn,
       splitPos: state.splitPos,
+      activeStarterPreset: state.activeStarterPreset,
+      pushPullStops: state.pushPullStops,
+      filmBatchNote: state.filmBatchNote,
       jpegQuality: state.jpegQuality,
       aspect: state.aspect,
       vignette: state.vignette,
@@ -3065,13 +3227,11 @@ function persistCameraPrefs(){
       lightLeak: state.lightLeak,
       lightLeakSeed: state.lightLeakSeed,
       expiredMode: state.expiredMode,
+      splitShadowWarm: state.splitShadowWarm,
+      splitHighlightWarm: state.splitHighlightWarm,
       curveShadows: state.curveShadows,
       curveMidtones: state.curveMidtones,
-      curveHighlights: state.curveHighlights,
-      splitShadowHue: state.splitShadowHue,
-      splitShadowStrength: state.splitShadowStrength,
-      splitHighlightHue: state.splitHighlightHue,
-      splitHighlightStrength: state.splitHighlightStrength
+      curveHighlights: state.curveHighlights
     }));
   } catch (e) {
     console.warn('Could not persist camera preferences', e);
@@ -3082,6 +3242,10 @@ function restoreCameraPrefs(){
     const savedCustom = JSON.parse(localStorage.getItem('aomsamutCustomRecipe') || 'null');
     if (savedCustom && savedCustom.name) state.customRecipe = savedCustom;
     ensureCustomRecipeButton();
+    const savedStarters = JSON.parse(localStorage.getItem('aomsamutCustomStarterPresets') || '[]');
+    if (Array.isArray(savedStarters)) {
+      state.customStarterPresets = savedStarters.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string');
+    }
     const saved = JSON.parse(localStorage.getItem('aomsamutFilmLabPrefs') || 'null');
     if (!saved) return;
     if (saved.recipe) selectRecipe(saved.recipe);
@@ -3090,19 +3254,23 @@ function restoreCameraPrefs(){
         if ($(id)) $(id).value = val;
       });
     }
-    $('grain').value = 0;
+    if ($('grainMain')) $('grainMain').value = $('grain').value;
+    if (typeof saved.pushPullStops === 'number') {
+      state.pushPullStops = Math.max(-2, Math.min(2, Math.round(saved.pushPullStops * 2) / 2));
+    }
+    if (typeof saved.filmBatchNote === 'string') {
+      state.filmBatchNote = saved.filmBatchNote.slice(0, 80);
+    }
     if (typeof saved.vignette === 'number') state.vignette = saved.vignette;
     if (typeof saved.halation === 'number') state.halation = saved.halation;
     if (typeof saved.lightLeak === 'number') state.lightLeak = saved.lightLeak;
     if (typeof saved.lightLeakSeed === 'number') state.lightLeakSeed = saved.lightLeakSeed;
     if (typeof saved.expiredMode === 'boolean') state.expiredMode = saved.expiredMode;
+    if (typeof saved.splitShadowWarm === 'number') state.splitShadowWarm = saved.splitShadowWarm;
+    if (typeof saved.splitHighlightWarm === 'number') state.splitHighlightWarm = saved.splitHighlightWarm;
     if (typeof saved.curveShadows === 'number') state.curveShadows = saved.curveShadows;
     if (typeof saved.curveMidtones === 'number') state.curveMidtones = saved.curveMidtones;
     if (typeof saved.curveHighlights === 'number') state.curveHighlights = saved.curveHighlights;
-    if (typeof saved.splitShadowHue === 'number') state.splitShadowHue = saved.splitShadowHue;
-    if (typeof saved.splitShadowStrength === 'number') state.splitShadowStrength = saved.splitShadowStrength;
-    if (typeof saved.splitHighlightHue === 'number') state.splitHighlightHue = saved.splitHighlightHue;
-    if (typeof saved.splitHighlightStrength === 'number') state.splitHighlightStrength = saved.splitHighlightStrength;
     if (typeof saved.gridOn === 'boolean') {
       state.gridOn = saved.gridOn;
       $('grid').style.display = state.gridOn ? 'block' : 'none';
@@ -3111,6 +3279,9 @@ function restoreCameraPrefs(){
     if (typeof saved.histogramOn === 'boolean') setHistogramVisible(saved.histogramOn);
     if (typeof saved.splitPos === 'number') updateSplitPosition(saved.splitPos);
     if (typeof saved.splitWipeOn === 'boolean') setSplitWipe(saved.splitWipeOn);
+    if (typeof saved.activeStarterPreset === 'string' && getStarterPresetById(saved.activeStarterPreset)) {
+      state.activeStarterPreset = saved.activeStarterPreset;
+    }
     if (saved.jpegQuality) {
       state.jpegQuality = saved.jpegQuality;
       $('outputQuality').value = String(saved.jpegQuality);
@@ -3132,13 +3303,11 @@ $('reset').addEventListener('click', () => {
   state.halation = 0;
   state.lightLeak = 0;
   state.expiredMode = false;
+  state.splitShadowWarm = 0;
+  state.splitHighlightWarm = 0;
   state.curveShadows = 0;
   state.curveMidtones = 0;
   state.curveHighlights = 0;
-  state.splitShadowHue = 195;
-  state.splitShadowStrength = 0;
-  state.splitHighlightHue = 36;
-  state.splitHighlightStrength = 0;
   $('temperatureDrawer').value = 5500;
   $('tintDrawer').value = 0;
   $('awbBtn').classList.add('active');
@@ -3260,6 +3429,7 @@ $('splitLine').addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
   draggingSplit = true;
+  $('splitLine').classList.add('dragging');
   $('splitLine').setPointerCapture?.(e.pointerId);
   positionSplitFromClientX(e.clientX);
 });
@@ -3270,13 +3440,19 @@ $('splitLine').addEventListener('pointermove', e => {
 $('splitLine').addEventListener('pointerup', e => {
   if (!draggingSplit) return;
   draggingSplit = false;
+  $('splitLine').classList.remove('dragging');
   $('splitLine').releasePointerCapture?.(e.pointerId);
   persistCameraPrefs();
+});
+$('splitLine').addEventListener('pointercancel', () => {
+  draggingSplit = false;
+  $('splitLine').classList.remove('dragging');
 });
 $('splitLine').addEventListener('keydown', e => {
   const step = e.shiftKey ? 0.1 : 0.04;
   if (e.key === 'ArrowLeft') { e.preventDefault(); updateSplitPosition(state.splitPos - step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
   if (e.key === 'ArrowRight') { e.preventDefault(); updateSplitPosition(state.splitPos + step); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
+  if (e.key === '0' || e.key === 'Home') { e.preventDefault(); updateSplitPosition(0.5); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }
 });
 
 $('timerBtn').addEventListener('click', () => {
@@ -3647,9 +3823,25 @@ function priorityDescription(p){
 
 function renderLooksPanel(){
   const allEntries = Object.entries(recipes).concat(state.customRecipe ? [['custom', state.customRecipe]] : []);
+  const allStarters = getAllStarterPresets();
+  const activeStarterObj = getStarterPresetById(state.activeStarterPreset);
   const defaultCustomName = state.customRecipe?.name || '';
   const defaultCustomShort = state.customRecipe?.short || '';
   openPanel('Looks / Darkroom', `
+    <div class="eyebrow">ONE-TAP DARKROOM STARTERS · ${String(allStarters.length).padStart(2, '0')}</div>
+    <div class="panel-option-grid" style="margin:10px 0 8px">
+      ${allStarters.map(p => `<button type="button" class="panel-option ${state.activeStarterPreset === p.id ? 'active' : ''}" data-starter="${p.id}">${p.name.toUpperCase()}${p.custom ? ' · CUSTOM' : ''}<small>${p.desc}</small></button>`).join('')}
+    </div>
+    <div class="panel-form-grid" style="margin-top:8px">
+      <input type="text" id="starterPresetName" class="panel-input" maxlength="32" placeholder="Starter name (e.g. Kathu Golden)">
+      <input type="text" id="starterPresetDesc" class="panel-input" maxlength="72" placeholder="Short note (optional)">
+    </div>
+    <div class="panel-actions" style="margin-top:8px;margin-bottom:14px">
+      <button type="button" id="saveStarterPresetBtn">＋ SAVE CURRENT AS STARTER</button>
+      ${activeStarterObj?.custom ? `<button type="button" id="deleteStarterPresetBtn">✕ DELETE "${activeStarterObj.name.toUpperCase()}"</button>` : ''}
+      <button type="button" id="exportStarterPresetsBtn">↓ EXPORT STARTERS</button>
+      <button type="button" id="importStarterPresetsBtn">↑ IMPORT STARTERS</button>
+    </div>
     <div class="eyebrow">FILM PROFILES · ${String(allEntries.length).padStart(2, '0')} LOOKS</div>
     <div class="panel-option-grid" style="margin:10px 0">
       ${allEntries.map(([key, r]) => `<button type="button" class="panel-option ${state.recipe === key ? 'active' : ''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
@@ -3683,10 +3875,25 @@ function renderLooksPanel(){
     <p class="panel-note" id="lutStatus">${state.lutName === 'None' ? 'No custom LUT imported.' : 'Active LUT: ' + state.lutName}</p>
     ${panelRange('lutIntensity', 'LUT intensity', 0, 100, 1, state.lutIntensity, '%')}
     <div class="panel-actions">
-      <button type="button" id="lutBaked" class="${state.lutMode === 'baked' ? 'active' : ''}">BAKED INTO PHOTO</button>
+      <button type="button" id="lutBaked" class="${state.lutMode === 'baked' ? 'active' : ''}">BAKE INTO PHOTO</button>
       <button type="button" id="lutPreview" class="${state.lutMode === 'preview' ? 'active' : ''}">PREVIEW ONLY</button>
     </div>
   `);
+  $('controlPanelBody').querySelectorAll('[data-starter]').forEach(b => b.addEventListener('click', () => {
+    applyStarterPreset(b.dataset.starter);
+    renderLooksPanel();
+  }));
+  $('saveStarterPresetBtn')?.addEventListener('click', () => {
+    saveCurrentAsStarterPreset($('starterPresetName')?.value, $('starterPresetDesc')?.value);
+    renderLooksPanel();
+  });
+  $('deleteStarterPresetBtn')?.addEventListener('click', () => {
+    if (!state.activeStarterPreset) return;
+    deleteCustomStarterPreset(state.activeStarterPreset);
+    renderLooksPanel();
+  });
+  $('exportStarterPresetsBtn')?.addEventListener('click', () => exportCustomStarterPresetsJson());
+  $('importStarterPresetsBtn')?.addEventListener('click', () => $('starterPresetFile')?.click());
   $('controlPanelBody').querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { selectRecipe(b.dataset.look); renderLooksPanel(); }));
   bindPanelRange('panelLeak', v => {
     state.lightLeak = v;
@@ -3713,14 +3920,39 @@ function renderLooksPanel(){
   });
   $('exportRecipeJsonBtn').addEventListener('click', () => exportActiveRecipeJson());
   $('importRecipeJsonBtn').addEventListener('click', () => $('recipeFile').click());
-  $('processNatural').addEventListener('click', () => { state.processing = 'natural'; updatePreview(); renderLooksPanel(); });
-  $('processStandard').addEventListener('click', () => { state.processing = 'standard'; updatePreview(); renderLooksPanel(); });
+  $('processNatural').addEventListener('click', () => { state.processing = 'natural'; renderLooksPanel(); });
+  $('processStandard').addEventListener('click', () => { state.processing = 'standard'; renderLooksPanel(); });
   $('importLutBtn').addEventListener('click', () => $('lutFile').click());
   $('clearLutBtn').addEventListener('click', () => { state.lut = null; state.lutName = 'None'; updatePreview(); renderLooksPanel(); });
-  bindPanelRange('lutIntensity', v => { state.lutIntensity = v; updatePreview(); }, '%');
+  bindPanelRange('lutIntensity', v => { state.lutIntensity = v; }, '%');
   $('lutBaked').addEventListener('click', () => { state.lutMode = 'baked'; renderLooksPanel(); });
   $('lutPreview').addEventListener('click', () => { state.lutMode = 'preview'; renderLooksPanel(); });
 }
+
+$('starterPresetFile')?.addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const rawItems = Array.isArray(parsed)
+      ? parsed
+      : (Array.isArray(parsed?.presets) ? parsed.presets : (parsed?.preset ? [parsed.preset] : [parsed]));
+    const imported = rawItems
+      .map((item, idx) => normalizeImportedStarterPreset(item, idx))
+      .filter(Boolean);
+    if (!imported.length) throw new Error('No valid starter presets in JSON');
+    state.customStarterPresets = (state.customStarterPresets || []).concat(imported);
+    state.activeStarterPreset = imported[0].id;
+    try { localStorage.setItem('aomsamutCustomStarterPresets', JSON.stringify(state.customStarterPresets)); } catch (err) {}
+    persistCameraPrefs();
+    renderLooksPanel();
+    message.textContent = `Imported ${imported.length} custom starter ${imported.length === 1 ? 'preset' : 'presets'} from JSON.`;
+  } catch (err) {
+    console.warn(err);
+    message.textContent = 'Could not import starter presets JSON. Please choose a valid preset JSON file.';
+  }
+});
 
 $('recipeFile').addEventListener('change', async e => {
   const file = e.target.files?.[0];
@@ -3756,13 +3988,11 @@ $('recipeFile').addEventListener('change', async e => {
     if (Number.isFinite(Number(data.lightLeak))) state.lightLeak = Number(data.lightLeak);
     if (Number.isFinite(Number(data.lightLeakSeed))) state.lightLeakSeed = Number(data.lightLeakSeed);
     if (typeof data.expiredMode === 'boolean') state.expiredMode = data.expiredMode;
+    if (Number.isFinite(Number(data.splitShadowWarm))) state.splitShadowWarm = Number(data.splitShadowWarm);
+    if (Number.isFinite(Number(data.splitHighlightWarm))) state.splitHighlightWarm = Number(data.splitHighlightWarm);
     if (Number.isFinite(Number(data.curveShadows))) state.curveShadows = Number(data.curveShadows);
     if (Number.isFinite(Number(data.curveMidtones))) state.curveMidtones = Number(data.curveMidtones);
     if (Number.isFinite(Number(data.curveHighlights))) state.curveHighlights = Number(data.curveHighlights);
-    if (Number.isFinite(Number(data.splitShadowHue))) state.splitShadowHue = Number(data.splitShadowHue);
-    if (Number.isFinite(Number(data.splitShadowStrength))) state.splitShadowStrength = Number(data.splitShadowStrength);
-    if (Number.isFinite(Number(data.splitHighlightHue))) state.splitHighlightHue = Number(data.splitHighlightHue);
-    if (Number.isFinite(Number(data.splitHighlightStrength))) state.splitHighlightStrength = Number(data.splitHighlightStrength);
     try { localStorage.setItem('aomsamutCustomRecipe', JSON.stringify(state.customRecipe)); } catch (err) {}
     selectRecipe('custom');
     renderLooksPanel();
@@ -3836,7 +4066,7 @@ function drawToneCurveCanvas(){
 }
 
 function renderColorPanel(){
-  openPanel('Color · WB, Split & Curve', `
+  openPanel('Color · WB & Tone Curve', `
     <div class="panel-actions">
       <button type="button" id="wbAuto" class="${state.wbPreset === 'AWB' ? 'active' : ''}">AUTO WB</button>
       <button type="button" id="wbManual" class="${state.wbPreset === 'MWB' ? 'active' : ''}">MANUAL WB</button>
@@ -3848,16 +4078,9 @@ function renderColorPanel(){
     ${panelRange('panelTemp', 'Temperature', 2500, 9000, 100, Number($('temperature').value), ' K')}
     ${panelRange('panelTint', 'Tint', -50, 50, 1, Number($('tint').value), '')}
     <div class="panel-actions"><button type="button" id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
-    <div class="eyebrow" style="margin-top:18px">SPLIT-TONING · SHADOWS &amp; HIGHLIGHTS</div>
-    ${panelRange('splitShadowHue', 'Shadow hue', 0, 360, 1, state.splitShadowHue, '°')}
-    ${panelRange('splitShadowStrength', 'Shadow split strength', 0, 100, 1, state.splitShadowStrength, '%')}
-    ${panelRange('splitHighlightHue', 'Highlight hue', 0, 360, 1, state.splitHighlightHue, '°')}
-    ${panelRange('splitHighlightStrength', 'Highlight split strength', 0, 100, 1, state.splitHighlightStrength, '%')}
-    <div class="panel-actions">
-      <button type="button" id="splitTealOrangeBtn">TEAL &amp; ORANGE</button>
-      <button type="button" id="splitGoldenFadeBtn">GOLDEN FADE</button>
-      <button type="button" id="splitResetBtn">RESET SPLIT-TONE</button>
-    </div>
+    <div class="eyebrow" style="margin-top:18px">SPLIT-TONE TINT</div>
+    ${panelRange('splitShadowWarm', 'Shadow tint (-Cool / +Warm)', -50, 50, 1, state.splitShadowWarm, '')}
+    ${panelRange('splitHighlightWarm', 'Highlight tint (-Cool / +Warm)', -50, 50, 1, state.splitHighlightWarm, '')}
     <div class="eyebrow" style="margin-top:18px">3-POINT TONE CURVE</div>
     <canvas id="toneCurveCanvas" class="curve-canvas" width="320" height="126"></canvas>
     ${panelRange('curveShadows', 'Shadows', -50, 50, 1, state.curveShadows, '')}
@@ -3887,28 +4110,8 @@ function renderColorPanel(){
   }));
   bindPanelRange('panelTemp', v => { $('temperature').value = $('temperatureDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, ' K');
   bindPanelRange('panelTint', v => { $('tint').value = $('tintDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
-  bindPanelRange('splitShadowHue', v => { state.splitShadowHue = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '°');
-  bindPanelRange('splitShadowStrength', v => { state.splitShadowStrength = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
-  bindPanelRange('splitHighlightHue', v => { state.splitHighlightHue = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '°');
-  bindPanelRange('splitHighlightStrength', v => { state.splitHighlightStrength = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
-  $('splitTealOrangeBtn').addEventListener('click', () => {
-    state.splitShadowHue = 192; state.splitShadowStrength = 42;
-    state.splitHighlightHue = 34; state.splitHighlightStrength = 38;
-    persistCameraPrefs(); renderColorPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
-  $('splitGoldenFadeBtn').addEventListener('click', () => {
-    state.splitShadowHue = 225; state.splitShadowStrength = 24;
-    state.splitHighlightHue = 44; state.splitHighlightStrength = 48;
-    persistCameraPrefs(); renderColorPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
-  $('splitResetBtn').addEventListener('click', () => {
-    state.splitShadowHue = 195; state.splitShadowStrength = 0;
-    state.splitHighlightHue = 36; state.splitHighlightStrength = 0;
-    persistCameraPrefs(); renderColorPanel();
-    if (state.stream && video.readyState >= 2) renderLivePreview();
-  });
+  bindPanelRange('splitShadowWarm', v => { state.splitShadowWarm = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
+  bindPanelRange('splitHighlightWarm', v => { state.splitHighlightWarm = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
   bindPanelRange('curveShadows', v => { state.curveShadows = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
   bindPanelRange('curveMidtones', v => { state.curveMidtones = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
   bindPanelRange('curveHighlights', v => { state.curveHighlights = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
@@ -3997,12 +4200,23 @@ function renderExposurePanel(){
 }
 
 function renderModesPanel(){
+  const pp = Number(state.pushPullStops || 0);
+  const ppLabel = pp > 0 ? `+${pp} PUSH` : (pp < 0 ? `${pp} PULL` : '0.0 NORMAL');
+  const stopOptions = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
   openPanel('Modes + Film Roll', `
     <div class="panel-option-grid">
       <button type="button" class="panel-option active" data-mode="photo">PHOTO<small>Still photography</small></button>
       <button type="button" class="panel-option" data-mode="zen">ZEN<small>Minimal camera screen</small></button>
       <button type="button" class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
       <button type="button" class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">PUSH / PULL DEVELOPMENT · ${ppLabel}</div>
+    <div class="panel-actions" style="margin-top:8px">
+      ${stopOptions.map(s => `<button type="button" data-pushpull="${s}" class="${pp === s ? 'active' : ''}">${s > 0 ? '+' + s.toFixed(1) : s.toFixed(1)}</button>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-top:14px">FILM BATCH NOTES</div>
+    <div class="panel-form-grid" style="grid-template-columns:1fr;margin-top:8px">
+      <input type="text" id="filmBatchNoteInput" class="panel-input" maxlength="80" placeholder="Batch ID, lab or stock note (e.g. Lab Batch #14 · Cold stored)" value="${(state.filmBatchNote || '').replace(/"/g, '&quot;')}">
     </div>
     <div class="eyebrow" style="margin-top:16px">FILM ROLL CASSETTE · ${String(state.rollFrame + 1).padStart(2, '0')} / ${String(state.rollLength).padStart(2, '0')}</div>
     <div class="panel-actions">
@@ -4018,6 +4232,13 @@ function renderModesPanel(){
     if (b.dataset.mode === 'film') selectRecipe('gold');
     renderModesPanel();
   }));
+  $('controlPanelBody').querySelectorAll('[data-pushpull]').forEach(b => b.addEventListener('click', () => {
+    setPushPullStops(Number(b.dataset.pushpull));
+    renderModesPanel();
+  }));
+  $('filmBatchNoteInput')?.addEventListener('input', e => {
+    setFilmBatchNote(e.target.value);
+  });
   $('controlPanelBody').querySelectorAll('[data-roll-len]').forEach(b => b.addEventListener('click', () => {
     setRollLength(Number(b.dataset.rollLen));
     renderModesPanel();
@@ -4042,6 +4263,7 @@ function renderOpticsPanel(){
         : '<div class="panel-note">Start the camera to check zoom availability.</div>'}
     </div>
     ${panelRange('opticsZoom', 'Zoom', min, max, caps.zoom?.step ?? 0.1, Number($('zoom').value || min), '×')}
+    ${panelRange('opticsGrain', 'Film grain intensity', 0, 100, 1, Number($('grain').value || 0), '%')}
     ${panelRange('opticsVignette', 'Optical vignette', 0, 100, 1, state.vignette, '%')}
     ${panelRange('opticsHalation', 'Highlight halation', 0, 100, 1, state.halation, '%')}
   `);
@@ -4055,6 +4277,7 @@ function renderOpticsPanel(){
     $('zoomValue').textContent = v.toFixed(1) + '×';
     await applyTrackConstraint('zoom', v);
   }, '×');
+  bindPanelRange('opticsGrain', v => { $('grain').value = v; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
   bindPanelRange('opticsVignette', v => { state.vignette = v; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
   bindPanelRange('opticsHalation', v => { state.halation = v; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
 }
@@ -4094,52 +4317,38 @@ $('outputQuality').addEventListener('change', e => {
 
 $('looksOpen').addEventListener('click', renderLooksPanel);
 $('looksBtn').addEventListener('click', renderLooksPanel);
-$('colorOpen').addEventListener('click', renderColorPanel);
+$('quickStarter')?.addEventListener('click', renderLooksPanel);
 $('colorBtn').addEventListener('click', renderColorPanel);
 $('quickWB').addEventListener('click', renderColorPanel);
 $('exposureOpen').addEventListener('click', renderExposurePanel);
 $('evOpen').addEventListener('click', renderExposurePanel);
 $('isoReadoutButton').addEventListener('click', renderExposurePanel);
 $('meterBtn').addEventListener('click', renderExposurePanel);
-$('exposureMeter').addEventListener('click', renderExposurePanel);
-$('priorityBtn').addEventListener('click', renderExposurePanel);
 $('modesBtn').addEventListener('click', renderModesPanel);
+$('colorOpen').addEventListener('click', renderColorPanel);
+$('colorBtn').addEventListener('click', renderColorPanel);
 $('commandBtn').addEventListener('click', () => toggleZen());
-$('start').addEventListener('click', () => { if (state.zen) toggleZen(false); else startCamera(); });
-$('start').addEventListener('dblclick', () => toggleZen(false));
-$('galleryBtn').addEventListener('click', () => { closePanel(); $('gallery').scrollIntoView({behavior: 'smooth', block: 'center'}); });
-$('flipQuick').addEventListener('click', () => $('flip').click());
-$('quickFocus').addEventListener('click', () => $('focusBtn').click());
-$('viewfinder').addEventListener('dblclick', () => {
-  state.reticle = !state.reticle;
-  $('reticle').classList.toggle('on', state.reticle);
-  $('viewfinder').classList.toggle('show-reticle', state.reticle);
+$('galleryBtn').addEventListener('click', () => {
+  $('gallery').scrollIntoView({behavior: 'smooth', block: 'start'});
+  message.textContent = 'Viewing your saved Film Roll.';
 });
+$('flipQuick').addEventListener('click', () => $('flip').click());
 $('settingsOpen').addEventListener('click', () => setSettingsOpen(true));
-$('settingsOpen').addEventListener('contextmenu', e => { e.preventDefault(); renderModesPanel(); });
 $('settingsClose').addEventListener('click', () => setSettingsOpen(false));
 $('settingsBackdrop').addEventListener('click', () => setSettingsOpen(false));
 $('controlPanelClose').addEventListener('click', closePanel);
 $('panelScrim').addEventListener('click', closePanel);
-$('shutter').addEventListener('click', takePhoto);
-
 document.querySelectorAll('.settings-nav button').forEach(b => b.addEventListener('click', () => {
-  const key = b.dataset.panel;
   setSettingsOpen(false);
-  ({looks: renderLooksPanel, color: renderColorPanel, exposure: renderExposurePanel, modes: renderModesPanel, optics: renderOpticsPanel})[key]?.();
+  const map = {looks: renderLooksPanel, color: renderColorPanel, exposure: renderExposurePanel, modes: renderModesPanel, optics: renderOpticsPanel};
+  map[b.dataset.panel]?.();
 }));
 
-['preserveSettings','mirrorFront','shutterSound','returnCamera','geotagging'].forEach(id => {
-  const el = $(id);
-  if (!el) return;
-  const key = 'aomsamut-' + id;
-  try {
-    el.checked = localStorage.getItem(key) === 'true' || (id === 'preserveSettings' && localStorage.getItem(key) !== 'false');
-  } catch (e) {}
-  el.addEventListener('change', () => {
-    try { localStorage.setItem(key, String(el.checked)); } catch (e) {}
-  });
+$('start').addEventListener('click', () => {
+  if (state.zen) toggleZen(false);
+  else startCamera();
 });
+$('shutter').addEventListener('click', takePhoto);
 
 $('placeholderStartBtn')?.addEventListener('click', () => startCamera());
 $('placeholderImportBtn')?.addEventListener('click', () => $('photoImportFile').click());
