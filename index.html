@@ -522,7 +522,7 @@ button{cursor:pointer}
 .gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gallery-meta{display:flex;align-items:center;gap:8px}
 .gallery-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#galleryImport,#gallerySheet,#galleryBackup,#galleryExpand,#galleryClear{
+#galleryImport,#gallerySheet,#galleryCard,#galleryZip,#galleryBackup,#galleryExpand,#galleryClear{
   background:none;
   border:0;
   color:var(--orange);
@@ -569,11 +569,93 @@ button{cursor:pointer}
   padding:22px;
 }
 .modal.open{display:flex}
-.modal img{max-width:100%;max-height:56svh;object-fit:contain;border-radius:4px}
+.modal-stage{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  max-height:56svh;
+  border-radius:4px;
+  overflow:hidden;
+  user-select:none;
+}
+.modal-stage img{
+  display:block;
+  max-width:100%;
+  max-height:56svh;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  border-radius:4px;
+}
+.modal-compare-overlay{
+  position:absolute;
+  inset:0;
+  display:none;
+  pointer-events:none;
+}
+.modal-stage.comparing .modal-compare-overlay{display:block}
+.modal-compare-overlay img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  object-fit:fill;
+  clip-path:inset(0 calc((1 - var(--modal-split, 0.5)) * 100%) 0 0);
+}
+.modal-compare-badge{
+  position:absolute;
+  top:10px;
+  padding:4px 8px;
+  border-radius:10px;
+  background:#0b0b0cb8;
+  border:1px solid #ffffff28;
+  color:#f2f2f0;
+  font-size:8px;
+  letter-spacing:1.1px;
+  pointer-events:none;
+}
+.modal-compare-badge.before{left:10px;color:#d6d6d2}
+.modal-compare-badge.after{right:10px;color:var(--orange)}
+.modal-split-line{
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:calc(var(--modal-split, 0.5) * 100%);
+  width:2px;
+  background:#f2f2f0e6;
+  box-shadow:0 0 12px #000c;
+  display:none;
+  cursor:ew-resize;
+  touch-action:none;
+  z-index:3;
+}
+.modal-stage.comparing .modal-split-line{display:block}
+.modal-split-knob{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:#151517f0;
+  border:1.5px solid var(--orange);
+  color:#fff;
+  font-size:10px;
+  display:grid;
+  place-items:center;
+  box-shadow:0 2px 12px #000a;
+}
 .modal-toggle{
   display:flex;
   gap:8px;
   margin-top:10px;
+  flex-wrap:wrap;
+  justify-content:center;
 }
 .modal-toggle button{
   background:#1d1e1c;
@@ -587,6 +669,10 @@ button{cursor:pointer}
 .modal-toggle button.active{
   border-color:var(--orange);
   color:var(--orange);
+}
+.modal-toggle button:disabled{
+  opacity:.35;
+  cursor:not-allowed;
 }
 .modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:10px 0 4px}
 .modal-meta{font-size:9px;color:#9b9b96;text-align:center;margin-bottom:12px;letter-spacing:.4px}
@@ -787,6 +873,15 @@ button{cursor:pointer}
 }
 .panel-actions button.active{border-color:var(--orange);color:var(--orange)}
 .panel-note{font-size:9px;line-height:1.5;color:#8d8d92;margin-top:12px}
+.curve-canvas{
+  width:100%;
+  height:126px;
+  display:block;
+  margin:10px 0 4px;
+  border-radius:10px;
+  border:1px solid #3a3a40;
+  background:#111114;
+}
 .exposure-priorities{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .exposure-priorities button{
   padding:10px 2px;
@@ -884,7 +979,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </div>
       <canvas id="histogramCanvas" width="116" height="42" aria-label="Live luminance histogram"></canvas>
       <div class="viewlabel"><span id="viewRecipe">KODAK GOLD 200</span><span id="viewFormat">JPEG · 3 : 4</span></div>
-      <div class="viewbottom"><span id="focusReadout">AF · AUTO</span><span id="resolutionReadout">WAITING FOR CAMERA</span></div>
+      <div class="viewbottom"><span id="focusReadout">ROLL 01/36 · AF</span><span id="resolutionReadout">WAITING FOR CAMERA</span></div>
       <div class="finder-tools">
         <button id="torchBtn" type="button" aria-label="Toggle flash">⚡</button>
         <button id="gridBtn" type="button" class="active" aria-label="Toggle grid">▦</button>
@@ -918,7 +1013,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <div class="wb-strip">
       <div class="wb-heading">
         <span>COLOR · WHITE BALANCE</span>
-        <button id="colorOpen" type="button">COLOR CONTROL ↗</button>
+        <button id="colorOpen" type="button">COLOR &amp; CURVE ↗</button>
         <button id="awbBtn" type="button" hidden>AWB</button>
       </div>
       <div class="wb-pair">
@@ -970,6 +1065,8 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <div class="gallery-actions">
         <button id="galleryImport" type="button">+ IMPORT</button>
         <button id="gallerySheet" type="button">SHEET</button>
+        <button id="galleryCard" type="button">CARD</button>
+        <button id="galleryZip" type="button">ZIP</button>
         <button id="galleryBackup" type="button">BACKUP</button>
         <button id="galleryClear" type="button">CLEAR</button>
         <button id="galleryExpand" type="button">VIEW ALL</button>
@@ -1054,6 +1151,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
         <option value="none" selected>NONE</option>
         <option value="white">CLASSIC WHITE MATTE</option>
         <option value="dark">DARKROOM FRAME</option>
+        <option value="sprocket">35MM SPROCKET STRIP</option>
       </select>
     </div>
     <div class="setting-row">
@@ -1075,7 +1173,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <div class="paneltop"><div class="eyebrow">CAMERA BEHAVIOUR</div></div>
     <div class="setting-row"><label for="preserveSettings">Preserve settings</label><input type="checkbox" id="preserveSettings" checked></div>
     <div class="setting-row"><label for="mirrorFront">Mirror front preview</label><input type="checkbox" id="mirrorFront"></div>
-    <div class="setting-row"><label for="shutterSound">Shutter sound</label><input type="checkbox" id="shutterSound"></div>
+    <div class="setting-row"><label for="shutterSound">Shutter &amp; advance sound</label><input type="checkbox" id="shutterSound"></div>
     <div class="setting-row"><label for="returnCamera">Start camera on launch</label><input type="checkbox" id="returnCamera"></div>
     <div class="setting-row"><label for="geotagging">Geotagging</label><input type="checkbox" id="geotagging"></div>
     <p class="capability-note">Location is optional. The app asks permission only when geotagging is enabled and stores coordinates only if granted.</p>
@@ -1109,10 +1207,21 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 
 <div class="modal" id="photoModal" aria-hidden="true">
   <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
-  <img id="modalImage" alt="Selected film photograph">
+  <div class="modal-stage" id="modalStage">
+    <img id="modalImage" alt="Selected film photograph">
+    <div class="modal-compare-overlay" id="modalCompareOverlay">
+      <img id="modalCompareImage" alt="Flat original comparison">
+      <span class="modal-compare-badge before">FLAT</span>
+      <span class="modal-compare-badge after">FILM</span>
+    </div>
+    <div class="modal-split-line" id="modalSplitLine" role="slider" aria-label="Drag to compare flat original and film look" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+      <div class="modal-split-knob">⇄</div>
+    </div>
+  </div>
   <div class="modal-toggle" role="group" aria-label="Preview version">
     <button type="button" id="viewFilmBtn" class="active">FILM LOOK</button>
     <button type="button" id="viewOriginalBtn">FLAT ORIGINAL</button>
+    <button type="button" id="viewCompareBtn">SPLIT COMPARE</button>
   </div>
   <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
   <div class="modal-meta" id="modalMeta"></div>
@@ -1171,12 +1280,16 @@ const state = {
   recipe: 'gold',
   customRecipe: null,
   photoNumber: Number(localStorage.getItem('aomsamutPhotoNumber') || 0),
+  rollLength: Number(localStorage.getItem('aomsamutRollLength') || 36) === 24 ? 24 : 36,
+  rollFrame: Number(localStorage.getItem('aomsamutRollFrame') || 0),
   db: null,
   selectedPhoto: null,
   activeModalPhoto: null,
   modalViewMode: 'film',
+  modalSplitPos: 0.5,
   galleryUrls: [],
-  modalUrl: null,
+  modalFilmUrl: null,
+  modalOriginalUrl: null,
   cameraCaps: {},
   torchOn: false,
   gridOn: true,
@@ -1198,11 +1311,275 @@ const state = {
   processing: 'standard',
   vignette: 0,
   halation: 0,
+  lightLeak: 0,
+  lightLeakSeed: Number(localStorage.getItem('aomsamutLightLeakSeed') || 42),
+  expiredMode: false,
+  curveShadows: 0,
+  curveMidtones: 0,
+  curveHighlights: 0,
+  splitShadowHue: 195,
+  splitShadowStrength: 0,
+  splitHighlightHue: 36,
+  splitHighlightStrength: 0,
   lutName: 'None',
   lutIntensity: 100,
   lutMode: 'baked',
   lut: null
 };
+
+let pixelWorker = null;
+let pixelWorkerUrl = null;
+let pixelJobId = 0;
+const pendingWorkerJobs = new Map();
+
+function updateRollReadout(){
+  const displayFrame = Math.min(state.rollLength, Math.max(1, state.rollFrame + 1));
+  const fStr = String(displayFrame).padStart(2, '0');
+  const lenStr = String(state.rollLength).padStart(2, '0');
+  const afText = $('focusReadout')?.textContent || 'AF · AUTO';
+  const afShort = afText.includes('·') ? afText.split('·').slice(1).join('·').trim() : afText;
+  if ($('focusReadout')) $('focusReadout').textContent = `ROLL ${fStr}/${lenStr} · ${afShort || 'AF'}`;
+}
+function setRollLength(len){
+  state.rollLength = len === 24 ? 24 : 36;
+  if (state.rollFrame >= state.rollLength) state.rollFrame = 0;
+  try {
+    localStorage.setItem('aomsamutRollLength', String(state.rollLength));
+    localStorage.setItem('aomsamutRollFrame', String(state.rollFrame));
+  } catch (e) {}
+  updateRollReadout();
+}
+function startNewRoll(){
+  state.rollFrame = 0;
+  state.lightLeakSeed = ((Math.imul(state.lightLeakSeed || 17, 1664525) + 1013904223) >>> 0) % 9999 + 1;
+  try {
+    localStorage.setItem('aomsamutRollFrame', '0');
+    localStorage.setItem('aomsamutLightLeakSeed', String(state.lightLeakSeed));
+  } catch (e) {}
+  updateRollReadout();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+}
+async function advanceRollAfterCapture(){
+  playFilmAdvanceSound();
+  state.rollFrame++;
+  if (state.rollFrame >= state.rollLength) {
+    state.rollFrame = 0;
+    try { localStorage.setItem('aomsamutRollFrame', '0'); } catch (e) {}
+    updateRollReadout();
+    message.textContent = `Roll of ${state.rollLength} complete · Loaded fresh roll & built contact sheet.`;
+    await generateContactSheet();
+  } else {
+    try { localStorage.setItem('aomsamutRollFrame', String(state.rollFrame)); } catch (e) {}
+    updateRollReadout();
+  }
+}
+
+function initPixelWorker(){
+  if (typeof Worker === 'undefined' || pixelWorker) return;
+  const workerSource = `
+    function clamp01(v){ return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function evalToneCurve(x, s, m, h){
+      const sShift = (s || 0) / 100 * 0.22;
+      const mShift = (m || 0) / 100 * 0.24;
+      const hShift = (h || 0) / 100 * 0.22;
+      const shadowW = Math.exp(-Math.pow((x - 0.22) / 0.22, 2));
+      const midW = Math.exp(-Math.pow((x - 0.50) / 0.24, 2));
+      const hiW = Math.exp(-Math.pow((x - 0.78) / 0.22, 2));
+      return clamp01(x + sShift * shadowW + mShift * midW + hShift * hiW);
+    }
+    function hueTintRgb(deg){
+      const rad = ((Number(deg) || 0) * Math.PI) / 180;
+      return [Math.cos(rad), Math.cos(rad - 2.094395), Math.cos(rad + 2.094395)];
+    }
+    function applyLutRgb(r, g, b, lut, intensity){
+      if (!lut || !lut.data || intensity <= 0) return [r, g, b];
+      const n = lut.size - 1;
+      const x = Math.max(0, Math.min(1, r / 255)) * n;
+      const y = Math.max(0, Math.min(1, g / 255)) * n;
+      const z = Math.max(0, Math.min(1, b / 255)) * n;
+      const x0 = Math.floor(x), y0 = Math.floor(y), z0 = Math.floor(z);
+      const x1 = Math.min(n, x0 + 1), y1 = Math.min(n, y0 + 1), z1 = Math.min(n, z0 + 1);
+      const fx = x - x0, fy = y - y0, fz = z - z0;
+      const s = lut.size;
+      const at = (ix, iy, iz) => lut.data[iz * s * s + iy * s + ix];
+      const mix = (a, b, t) => a + (b - a) * t;
+      const c00 = at(x0,y0,z0), c10 = at(x1,y0,z0), c01 = at(x0,y1,z0), c11 = at(x1,y1,z0);
+      const c0  = at(x0,y0,z1), c1  = at(x1,y0,z1), c2  = at(x0,y1,z1), c3  = at(x1,y1,z1);
+      const mixAmt = intensity / 100;
+      const out = [];
+      for (let k = 0; k < 3; k++) {
+        const a = mix(mix(c00[k], c10[k], fx), mix(c01[k], c11[k], fx), fy);
+        const bVal = mix(mix(c0[k], c1[k], fx), mix(c2[k], c3[k], fx), fy);
+        out.push(mix([r,g,b][k], mix(a, bVal, fz) * 255, mixAmt));
+      }
+      return out;
+    }
+    function runFilmPixels(buffer, settings, seed, lut, lutIntensity){
+      const d = new Uint8ClampedArray(buffer);
+      const exposure = settings.exposure || 1;
+      const saturation = settings.saturation || 1;
+      const contrast = settings.contrast || 1;
+      const warmth = settings.warmth || 0;
+      const fade = Math.max(0, settings.fade || 0);
+      const grainAmount = Math.max(0, settings.grain || 0);
+      const halation = Math.max(0, (settings.halation || 0) / 100);
+      const expired = !!settings.expiredMode;
+      const cS = settings.curveShadows || 0;
+      const cM = settings.curveMidtones || 0;
+      const cH = settings.curveHighlights || 0;
+      const hasCurve = (cS !== 0 || cM !== 0 || cH !== 0);
+      const sAmt = Math.max(0, Math.min(100, settings.splitShadowStrength || 0)) / 100 * 28;
+      const hAmt = Math.max(0, Math.min(100, settings.splitHighlightStrength || 0)) / 100 * 28;
+      const hasSplit = (sAmt > 0 || hAmt > 0);
+      const sRgb = hueTintRgb(settings.splitShadowHue);
+      const hRgb = hueTintRgb(settings.splitHighlightHue);
+      const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
+      const tint = settings.tint || 0;
+      const greenBias = settings.green || 0;
+      const blueBias = settings.blue || 0;
+      const hiWarm = settings.highlightWarmth || 0;
+      const shadowCool = settings.shadowCool || 0;
+      const shoulder = settings.shoulder || 0;
+      const toe = settings.toe || 0;
+      let noiseSeed = (seed | 0) || 1;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i] * exposure;
+        let g = d[i+1] * exposure;
+        let b = d[i+2] * exposure;
+        const y = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+        const shadows = clamp01((0.62 - y) * 1.75);
+        const highlights = clamp01((y - 0.28) * 1.65);
+        const midtones = clamp01(1 - Math.abs(y - 0.48) * 1.85);
+        const warm = (warmth * 2.0) + (tempShift * 1.2);
+        r += warm + hiWarm*5.8*highlights - shadowCool*1.2*shadows;
+        g += greenBias*6.5*midtones + tint*0.38 + hiWarm*0.4*highlights;
+        b += -warm*0.72 + blueBias*5.5*midtones + shadowCool*6.2*shadows - hiWarm*2.1*highlights;
+        if (expired) {
+          r += shadows * 11.0 - highlights * 5.0;
+          g += midtones * 6.5 - shadows * 4.5;
+          b += highlights * 12.0 - shadows * 6.0;
+        }
+        if (hasSplit) {
+          const sw = shadows * sAmt;
+          const hw = highlights * hAmt;
+          r += sRgb[0] * sw + hRgb[0] * hw;
+          g += sRgb[1] * sw + hRgb[1] * hw;
+          b += sRgb[2] * sw + hRgb[2] * hw;
+        }
+        r = 128 + (r - 128) * contrast;
+        g = 128 + (g - 128) * contrast;
+        b = 128 + (b - 128) * contrast;
+        const tone = value => {
+          let x = value / 255;
+          if (x < 0.20) x += toe * (0.20 - x) * 2.5;
+          if (x > 0.72) {
+            const t = x - 0.72;
+            x = 0.72 + t / (1 + shoulder * t * 4.2);
+          }
+          const effFade = expired ? Math.max(fade, 0.06) : fade;
+          x = x * (1 - effFade * 0.55) + 0.5 * effFade * 0.55;
+          if (hasCurve) x = evalToneCurve(clamp01(x), cS, cM, cH);
+          return x * 255;
+        };
+        r = tone(r); g = tone(g); b = tone(b);
+        if (halation > 0) {
+          const hiMask = clamp01((0.2126*r + 0.7152*g + 0.0722*b) / 255 - 0.68) / 0.32;
+          r += hiMask * halation * 24;
+          g += hiMask * halation * 8;
+        }
+        const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+        r = lum + (r - lum) * saturation;
+        g = lum + (g - lum) * saturation;
+        b = lum + (b - lum) * saturation;
+        const effGrain = expired ? Math.max(grainAmount, 14) : grainAmount;
+        if (effGrain > 0) {
+          noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
+          const grainWeight = 1 - Math.max(0, (lum / 255 - 0.75) * 2.5);
+          const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, effGrain) * 0.24 * grainWeight;
+          r += n; g += n; b += n;
+        }
+        if (lut && lutIntensity > 0) {
+          const c = applyLutRgb(clamp01(r/255)*255, clamp01(g/255)*255, clamp01(b/255)*255, lut, lutIntensity);
+          r = c[0]; g = c[1]; b = c[2];
+        }
+        d[i] = clamp01(r / 255) * 255;
+        d[i+1] = clamp01(g / 255) * 255;
+        d[i+2] = clamp01(b / 255) * 255;
+      }
+      return d.buffer;
+    }
+    self.onmessage = e => {
+      const { id, buffer, settings, seed, lut, lutIntensity } = e.data;
+      try {
+        const outBuf = runFilmPixels(buffer, settings, seed, lut, lutIntensity);
+        self.postMessage({ id, buffer: outBuf }, [outBuf]);
+      } catch (err) {
+        self.postMessage({ id, error: err?.message || 'Worker pixel error' });
+      }
+    };
+  `;
+  try {
+    const blob = new Blob([workerSource], {type: 'application/javascript'});
+    pixelWorkerUrl = URL.createObjectURL(blob);
+    pixelWorker = new Worker(pixelWorkerUrl);
+    pixelWorker.onmessage = e => {
+      const { id, buffer, error } = e.data || {};
+      const job = pendingWorkerJobs.get(id);
+      if (!job) return;
+      pendingWorkerJobs.delete(id);
+      if (error) job.reject(new Error(error));
+      else job.resolve(buffer);
+    };
+    pixelWorker.onerror = () => {
+      pendingWorkerJobs.forEach(job => job.reject(new Error('Pixel worker failed')));
+      pendingWorkerJobs.clear();
+      try { pixelWorker?.terminate(); } catch (err) {}
+      pixelWorker = null;
+      if (pixelWorkerUrl) { URL.revokeObjectURL(pixelWorkerUrl); pixelWorkerUrl = null; }
+    };
+  } catch (e) {
+    pixelWorker = null;
+  }
+}
+
+async function processImageDataOffThread(imageData, settings, seed=7, applyLut=true){
+  initPixelWorker();
+  const lutPayload = (applyLut && state.lut && state.lutIntensity > 0) ? state.lut : null;
+  const lutAmt = lutPayload ? state.lutIntensity : 0;
+  if (!pixelWorker) {
+    processFilmPixels(imageData, settings, seed, applyLut);
+    return imageData;
+  }
+  const copy = new Uint8ClampedArray(imageData.data);
+  const id = ++pixelJobId;
+  return new Promise((resolve, reject) => {
+    pendingWorkerJobs.set(id, {
+      resolve: outBuffer => {
+        imageData.data.set(new Uint8ClampedArray(outBuffer));
+        resolve(imageData);
+      },
+      reject: err => {
+        processFilmPixels(imageData, settings, seed, applyLut);
+        resolve(imageData);
+        void err;
+      }
+    });
+    try {
+      pixelWorker.postMessage({
+        id,
+        buffer: copy.buffer,
+        settings,
+        seed,
+        lut: lutPayload,
+        lutIntensity: lutAmt
+      }, [copy.buffer]);
+    } catch (err) {
+      pendingWorkerJobs.delete(id);
+      processFilmPixels(imageData, settings, seed, applyLut);
+      resolve(imageData);
+    }
+  });
+}
 
 function setupPwaManifestAndWorker(){
   try {
@@ -1402,10 +1779,14 @@ function revokeGalleryUrls(){
   state.galleryUrls.forEach(url => URL.revokeObjectURL(url));
   state.galleryUrls = [];
 }
-function revokeModalUrl(){
-  if (state.modalUrl) {
-    URL.revokeObjectURL(state.modalUrl);
-    state.modalUrl = null;
+function revokeModalUrls(){
+  if (state.modalFilmUrl) {
+    URL.revokeObjectURL(state.modalFilmUrl);
+    state.modalFilmUrl = null;
+  }
+  if (state.modalOriginalUrl) {
+    URL.revokeObjectURL(state.modalOriginalUrl);
+    state.modalOriginalUrl = null;
   }
 }
 function updateGalleryStats(photos){
@@ -1442,6 +1823,312 @@ async function renderGallery(){
     item.append(image, date);
     container.append(item);
   });
+}
+
+const CRC32_TABLE = (() => {
+  const tbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    tbl[i] = c >>> 0;
+  }
+  return tbl;
+})();
+function crc32Bytes(bytes){
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZipBlob(entries){
+  const encoder = new TextEncoder();
+  const parts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBytes = encoder.encode(entry.name);
+    const dataBytes = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+    const crc = crc32Bytes(dataBytes);
+    const size = dataBytes.length;
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034B50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    parts.push(localHeader, dataBytes);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(centralHeader.buffer);
+    cv.setUint32(0, 0x02014B50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    centralHeader.set(nameBytes, 46);
+
+    centralParts.push(centralHeader);
+    offset += localHeader.length + size;
+  }
+
+  let centralSize = 0;
+  for (const cp of centralParts) centralSize += cp.length;
+
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054B50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  return new Blob([...parts, ...centralParts, eocd], {type: 'application/zip'});
+}
+
+async function exportRollZip(){
+  if (!state.db) {
+    message.textContent = 'Film Roll storage is unavailable.';
+    return;
+  }
+  const photos = (await getAllPhotos()).filter(p => p.filmBlob).reverse();
+  if (!photos.length) {
+    message.textContent = 'Take or import at least one photograph to export a ZIP roll.';
+    return;
+  }
+  message.textContent = `Packaging ${photos.length} ${photos.length === 1 ? 'frame' : 'frames'} into ZIP…`;
+  const zipEntries = [];
+  const manifestFrames = [];
+  for (let i = 0; i < photos.length; i++) {
+    const p = photos[i];
+    const buf = new Uint8Array(await p.filmBlob.arrayBuffer());
+    const fallbackName = `frame-${String(i + 1).padStart(3, '0')}.jpg`;
+    const fileName = (p.filmName || fallbackName).replace(/[^a-zA-Z0-9._-]/g, '_');
+    zipEntries.push({ name: fileName, data: buf });
+    manifestFrames.push({
+      frame: i + 1,
+      file: fileName,
+      recipe: p.recipe,
+      createdAt: p.createdAt,
+      pixelWidth: p.pixelWidth,
+      pixelHeight: p.pixelHeight
+    });
+  }
+  const manifestBytes = new TextEncoder().encode(JSON.stringify({
+    app: 'AOMSAMUT FILM LAB',
+    exportedAt: new Date().toISOString(),
+    frameCount: manifestFrames.length,
+    frames: manifestFrames
+  }, null, 2));
+  zipEntries.push({ name: 'manifest.json', data: manifestBytes });
+
+  const zipBlob = buildZipBlob(zipEntries);
+  const zipName = `aomsamut-film-roll-${new Date().toISOString().slice(0, 10)}.zip`;
+  await shareOrDownload(zipBlob, zipName, 'Film roll ZIP');
+}
+
+async function generateRollSummaryCard(){
+  if (!state.db) {
+    message.textContent = 'Film Roll storage is unavailable.';
+    return;
+  }
+  const photos = (await getAllPhotos()).filter(p => p.filmBlob);
+  if (!photos.length) {
+    message.textContent = 'Take or import at least one photograph to generate a Roll Summary Card.';
+    return;
+  }
+  message.textContent = 'Generating Film Roll Summary Card…';
+
+  const totalCount = photos.length;
+  const totalBytes = photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0);
+  const mbText = (totalBytes / (1024 * 1024)).toFixed(1) + ' MB';
+
+  const counts = new Map();
+  let tempSum = 0;
+  let tempCount = 0;
+  for (const p of photos) {
+    const key = p.recipe || 'gold';
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (Number.isFinite(Number(p.settings?.temperature))) {
+      tempSum += Number(p.settings.temperature);
+      tempCount++;
+    }
+  }
+  let topKey = state.recipe;
+  let topCount = 0;
+  for (const [k, c] of counts.entries()) {
+    if (c > topCount) { topKey = k; topCount = c; }
+  }
+  const topStockName = (getRecipeEntry(topKey)?.name || topKey || 'Kodak Gold 200').toUpperCase();
+  const avgTemp = tempCount ? Math.round(tempSum / tempCount) : Number($('temperature').value || 5500);
+  const activeFrameNum = Math.min(state.rollLength, Math.max(1, state.rollFrame + 1));
+  const rollProgressLabel = `${String(activeFrameNum).padStart(2, '0')} / ${String(state.rollLength).padStart(2, '0')}`;
+
+  const traits = [];
+  if (state.expiredMode) traits.push('EXPIRED STOCK');
+  if (state.lightLeak > 0) traits.push(`LEAK ${state.lightLeak}% (#${state.lightLeakSeed})`);
+  if (state.splitShadowStrength > 0 || state.splitHighlightStrength > 0) {
+    traits.push(`SPLIT S:${state.splitShadowStrength}% H:${state.splitHighlightStrength}%`);
+  }
+  if (state.curveShadows !== 0 || state.curveMidtones !== 0 || state.curveHighlights !== 0) {
+    traits.push(`CURVE ${state.curveShadows}/${state.curveMidtones}/${state.curveHighlights}`);
+  }
+  if ($('filmBorder')?.value && $('filmBorder').value !== 'none') {
+    traits.push(`BORDER ${$('filmBorder').value.toUpperCase()}`);
+  }
+  const traitLine = traits.length ? traits.join(' · ') : 'CLEAN DARKROOM CALIBRATION';
+
+  const cardW = 1080, cardH = 1350;
+  const c = document.createElement('canvas');
+  c.width = cardW;
+  c.height = cardH;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+
+  const bgGrad = g.createLinearGradient(0, 0, 0, cardH);
+  bgGrad.addColorStop(0, '#131316');
+  bgGrad.addColorStop(0.55, '#0c0c0e');
+  bgGrad.addColorStop(1, '#080809');
+  g.fillStyle = bgGrad;
+  g.fillRect(0, 0, cardW, cardH);
+
+  // Subtle amber edge glow
+  const glow = g.createRadialGradient(cardW * 0.88, 90, 10, cardW * 0.88, 90, 420);
+  glow.addColorStop(0, 'rgba(232, 75, 46, 0.22)');
+  glow.addColorStop(1, 'rgba(232, 75, 46, 0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, cardW, cardH);
+
+  // Outer card frame
+  g.strokeStyle = '#2d2d32';
+  g.lineWidth = 2;
+  g.strokeRect(42, 42, cardW - 84, cardH - 84);
+
+  // Header
+  g.fillStyle = '#e84b2e';
+  g.font = '700 18px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  g.textAlign = 'left';
+  g.fillText('AOMSAMUT FILM LAB · ROLL DOSSIER', 76, 102);
+
+  g.fillStyle = '#8f8f95';
+  g.font = '600 16px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  g.textAlign = 'right';
+  g.fillText(new Date().toISOString().slice(0, 10), cardW - 76, 102);
+
+  g.fillStyle = '#f2f2f0';
+  g.font = '700 54px Georgia, serif';
+  g.textAlign = 'left';
+  g.fillText('Film Roll Summary', 76, 172);
+
+  // Hero strip of up to 4 recent frames
+  const stripTop = 212;
+  const stripH = 440;
+  const stripGap = 18;
+  const recent = photos.slice(0, 4).reverse();
+  const slotW = (cardW - 152 - stripGap * (recent.length - 1)) / Math.max(1, recent.length);
+
+  for (let i = 0; i < recent.length; i++) {
+    const p = recent[i];
+    const x = 76 + i * (slotW + stripGap);
+    g.fillStyle = '#19191d';
+    g.fillRect(x, stripTop, slotW, stripH);
+    g.strokeStyle = '#2e2e34';
+    g.lineWidth = 1.5;
+    g.strokeRect(x, stripTop, slotW, stripH);
+
+    const url = URL.createObjectURL(p.filmBlob);
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      const padInner = 10;
+      const iw = slotW - padInner * 2;
+      const ih = stripH - padInner * 2;
+      const srcRatio = (img.naturalWidth || img.width || 1) / Math.max(1, (img.naturalHeight || img.height || 1));
+      const dstRatio = iw / ih;
+      let sx = 0, sy = 0, sw = img.naturalWidth || img.width || iw, sh = img.naturalHeight || img.height || ih;
+      if (srcRatio > dstRatio) { sw = sh * dstRatio; sx = ((img.naturalWidth || img.width || iw) - sw) / 2; }
+      else { sh = sw / dstRatio; sy = ((img.naturalHeight || img.height || ih) - sh) / 2; }
+      g.drawImage(img, sx, sy, sw, sh, x + padInner, stripTop + padInner, iw, ih);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  // Stats grid (2x2)
+  const gridTop = 696;
+  const colW = (cardW - 172) / 2;
+  const rowH = 172;
+  const metrics = [
+    ['TOTAL FRAMES', `${totalCount} ${totalCount === 1 ? 'FRAME' : 'FRAMES'}`, `ARCHIVE SIZE · ${mbText}`],
+    ['SIGNATURE STOCK', topStockName, `${topCount} OF ${totalCount} ${topCount === 1 ? 'SHOT' : 'SHOTS'}`],
+    ['CASSETTE PROGRESS', rollProgressLabel, `${state.rollLength}-FRAME ROLL · AVG ${avgTemp} K`],
+    ['DARKROOM NOTES', traitLine, `ACTIVE LOOK · ${(getRecipeEntry(state.recipe)?.name || state.recipe).toUpperCase()}`]
+  ];
+
+  metrics.forEach(([label, val, sub], idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const bx = 76 + col * (colW + 20);
+    const by = gridTop + row * (rowH + 18);
+
+    g.fillStyle = '#151518';
+    g.fillRect(bx, by, colW, rowH);
+    g.strokeStyle = '#2a2a30';
+    g.lineWidth = 1.5;
+    g.strokeRect(bx, by, colW, rowH);
+
+    g.fillStyle = '#e84b2e';
+    g.font = '700 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    g.textAlign = 'left';
+    g.fillText(label, bx + 22, by + 36);
+
+    g.fillStyle = '#f2f2f0';
+    g.font = idx === 3
+      ? '700 20px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif'
+      : '700 32px Georgia, serif';
+    const clippedVal = val.length > 26 ? val.slice(0, 25) + '…' : val;
+    g.fillText(clippedVal, bx + 22, by + 88);
+
+    g.fillStyle = '#929298';
+    g.font = '600 13px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+    g.fillText(sub.length > 42 ? sub.slice(0, 41) + '…' : sub, bx + 22, by + 136);
+  });
+
+  // Footer bar
+  g.fillStyle = '#8f8f95';
+  g.font = '600 14px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif';
+  g.textAlign = 'center';
+  g.fillText('AOMSAMUT FILM LAB · CAMERA EDITION · SHAREABLE ROLL CARD', cardW / 2, cardH - 72);
+
+  const blob = await canvasBlob(c, 0.95);
+  await shareOrDownload(blob, `aomsamut-roll-card-${new Date().toISOString().slice(0, 10)}.jpg`, 'Film roll summary card');
 }
 
 async function generateContactSheet(){
@@ -1576,20 +2263,47 @@ function formatPhotoMetadata(photo){
   }
   return parts.join(' · ');
 }
+function updateModalSplitPosition(ratio){
+  const clamped = Math.max(0.05, Math.min(0.95, Number(ratio) || 0.5));
+  state.modalSplitPos = clamped;
+  const pct = Math.round(clamped * 100);
+  $('modalStage').style.setProperty('--modal-split', String(clamped));
+  $('modalSplitLine').setAttribute('aria-valuenow', String(pct));
+}
 function syncModalPreview(){
   const photo = state.activeModalPhoto;
-  if (!photo) return;
-  const useOriginal = state.modalViewMode === 'original' && photo.originalBlob;
-  const blob = useOriginal ? photo.originalBlob : photo.filmBlob;
-  if (!blob) return;
-  revokeModalUrl();
-  const url = URL.createObjectURL(blob);
-  state.modalUrl = url;
-  $('modalImage').src = url;
-  $('modalTitle').textContent = (useOriginal ? (photo.originalName || 'FLAT ORIGINAL') : (photo.filmName || 'FILM PHOTOGRAPH'));
+  if (!photo || !photo.filmBlob) return;
+  const hasOriginal = !!photo.originalBlob;
+  if (state.modalViewMode === 'compare' && !hasOriginal) {
+    state.modalViewMode = 'film';
+  }
+  const useOriginal = state.modalViewMode === 'original' && hasOriginal;
+  const useCompare = state.modalViewMode === 'compare' && hasOriginal;
+
+  if (!state.modalFilmUrl) {
+    state.modalFilmUrl = URL.createObjectURL(photo.filmBlob);
+  }
+  if (hasOriginal && !state.modalOriginalUrl) {
+    state.modalOriginalUrl = URL.createObjectURL(photo.originalBlob);
+  }
+
+  $('modalImage').src = useOriginal ? state.modalOriginalUrl : state.modalFilmUrl;
+  if (useCompare) {
+    $('modalCompareImage').src = state.modalOriginalUrl;
+    $('modalStage').classList.add('comparing');
+    updateModalSplitPosition(state.modalSplitPos);
+    $('modalTitle').textContent = `${photo.filmName || 'FILM PHOTOGRAPH'} · FLAT vs FILM`;
+  } else {
+    $('modalStage').classList.remove('comparing');
+    $('modalTitle').textContent = useOriginal ? (photo.originalName || 'FLAT ORIGINAL') : (photo.filmName || 'FILM PHOTOGRAPH');
+  }
+
   $('modalMeta').textContent = formatPhotoMetadata(photo);
-  $('viewFilmBtn').classList.toggle('active', !useOriginal);
-  $('viewOriginalBtn').classList.toggle('active', !!useOriginal);
+  $('viewFilmBtn').classList.toggle('active', state.modalViewMode === 'film');
+  $('viewOriginalBtn').classList.toggle('active', state.modalViewMode === 'original');
+  $('viewOriginalBtn').disabled = !hasOriginal;
+  $('viewCompareBtn').classList.toggle('active', state.modalViewMode === 'compare');
+  $('viewCompareBtn').disabled = !hasOriginal;
 }
 async function openPhoto(id){
   const photo = await getPhoto(id);
@@ -1597,9 +2311,11 @@ async function openPhoto(id){
     message.textContent = 'Could not load photo preview.';
     return;
   }
+  revokeModalUrls();
   state.selectedPhoto = id;
   state.activeModalPhoto = photo;
   state.modalViewMode = 'film';
+  state.modalSplitPos = 0.5;
   syncModalPreview();
   $('photoModal').classList.add('open');
   $('photoModal').setAttribute('aria-hidden', 'false');
@@ -1607,8 +2323,10 @@ async function openPhoto(id){
 function closePhoto(){
   $('photoModal').classList.remove('open');
   $('photoModal').setAttribute('aria-hidden', 'true');
+  $('modalStage').classList.remove('comparing');
   $('modalImage').removeAttribute('src');
-  revokeModalUrl();
+  $('modalCompareImage').removeAttribute('src');
+  revokeModalUrls();
   state.selectedPhoto = null;
   state.activeModalPhoto = null;
 }
@@ -1652,6 +2370,8 @@ $('galleryExpand').addEventListener('click', () => {
   $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
 });
 $('gallerySheet').addEventListener('click', () => generateContactSheet());
+$('galleryCard').addEventListener('click', () => generateRollSummaryCard());
+$('galleryZip').addEventListener('click', () => exportRollZip());
 $('galleryBackup').addEventListener('click', () => exportRollBackupJson());
 $('galleryClear').addEventListener('click', async () => {
   if (!state.db) return;
@@ -1668,6 +2388,41 @@ $('galleryImport').addEventListener('click', () => $('photoImportFile').click())
 $('modalClose').addEventListener('click', closePhoto);
 $('viewFilmBtn').addEventListener('click', () => { state.modalViewMode = 'film'; syncModalPreview(); });
 $('viewOriginalBtn').addEventListener('click', () => { state.modalViewMode = 'original'; syncModalPreview(); });
+$('viewCompareBtn').addEventListener('click', () => { state.modalViewMode = 'compare'; syncModalPreview(); });
+
+let draggingModalSplit = false;
+function positionModalSplitFromClientX(clientX){
+  const rect = $('modalStage').getBoundingClientRect();
+  if (!rect.width) return;
+  updateModalSplitPosition((clientX - rect.left) / rect.width);
+}
+$('modalSplitLine').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  draggingModalSplit = true;
+  $('modalSplitLine').setPointerCapture?.(e.pointerId);
+  positionModalSplitFromClientX(e.clientX);
+});
+$('modalSplitLine').addEventListener('pointermove', e => {
+  if (!draggingModalSplit) return;
+  positionModalSplitFromClientX(e.clientX);
+});
+$('modalSplitLine').addEventListener('pointerup', e => {
+  if (!draggingModalSplit) return;
+  draggingModalSplit = false;
+  $('modalSplitLine').releasePointerCapture?.(e.pointerId);
+});
+$('modalStage').addEventListener('click', e => {
+  if (state.modalViewMode !== 'compare' || e.target.closest('#modalSplitLine')) return;
+  positionModalSplitFromClientX(e.clientX);
+});
+$('modalSplitLine').addEventListener('keydown', e => {
+  if (state.modalViewMode !== 'compare') return;
+  const step = e.shiftKey ? 0.1 : 0.04;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); updateModalSplitPosition(state.modalSplitPos - step); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); updateModalSplitPosition(state.modalSplitPos + step); }
+});
+
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closePhoto();
@@ -1726,8 +2481,32 @@ function currentSettings(){
     shoulder: isNatural ? 0 : p.shoulder,
     toe: isNatural ? 0 : p.toe,
     vignette: state.vignette,
-    halation: state.halation
+    halation: state.halation,
+    lightLeak: state.lightLeak,
+    lightLeakSeed: state.lightLeakSeed,
+    expiredMode: state.expiredMode,
+    curveShadows: state.curveShadows,
+    curveMidtones: state.curveMidtones,
+    curveHighlights: state.curveHighlights,
+    splitShadowHue: state.splitShadowHue,
+    splitShadowStrength: state.splitShadowStrength,
+    splitHighlightHue: state.splitHighlightHue,
+    splitHighlightStrength: state.splitHighlightStrength
   };
+}
+function evaluateToneCurveValue(x, s=state.curveShadows, m=state.curveMidtones, h=state.curveHighlights){
+  const clamp = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+  const sShift = (s || 0) / 100 * 0.22;
+  const mShift = (m || 0) / 100 * 0.24;
+  const hShift = (h || 0) / 100 * 0.22;
+  const shadowW = Math.exp(-Math.pow((x - 0.22) / 0.22, 2));
+  const midW = Math.exp(-Math.pow((x - 0.50) / 0.24, 2));
+  const hiW = Math.exp(-Math.pow((x - 0.78) / 0.22, 2));
+  return clamp(x + sShift * shadowW + mShift * midW + hShift * hiW);
+}
+function hueTintCoefficients(deg){
+  const rad = ((Number(deg) || 0) * Math.PI) / 180;
+  return [Math.cos(rad), Math.cos(rad - 2.094395), Math.cos(rad + 2.094395)];
 }
 function parseCubeLut(text){
   const rows = [];
@@ -1776,6 +2555,16 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
   const fade = Math.max(0, settings.fade || 0);
   const grainAmount = Math.max(0, settings.grain || 0);
   const halation = Math.max(0, (settings.halation || 0) / 100);
+  const expired = !!settings.expiredMode;
+  const cS = settings.curveShadows || 0;
+  const cM = settings.curveMidtones || 0;
+  const cH = settings.curveHighlights || 0;
+  const hasCurve = (cS !== 0 || cM !== 0 || cH !== 0);
+  const sAmt = Math.max(0, Math.min(100, settings.splitShadowStrength || 0)) / 100 * 28;
+  const hAmt = Math.max(0, Math.min(100, settings.splitHighlightStrength || 0)) / 100 * 28;
+  const hasSplit = (sAmt > 0 || hAmt > 0);
+  const sRgb = hueTintCoefficients(settings.splitShadowHue);
+  const hRgb = hueTintCoefficients(settings.splitHighlightHue);
   const tempShift = ((settings.temperature || 5500) - 5500) / 1000;
   const tint = settings.tint || 0;
   const greenBias = settings.green || 0;
@@ -1802,6 +2591,20 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     g += greenBias*6.5*midtones + tint*0.38 + hiWarm*0.4*highlights;
     b += -warm*0.72 + blueBias*5.5*midtones + shadowCool*6.2*shadows - hiWarm*2.1*highlights;
 
+    if (expired) {
+      r += shadows * 11.0 - highlights * 5.0;
+      g += midtones * 6.5 - shadows * 4.5;
+      b += highlights * 12.0 - shadows * 6.0;
+    }
+
+    if (hasSplit) {
+      const sw = shadows * sAmt;
+      const hw = highlights * hAmt;
+      r += sRgb[0] * sw + hRgb[0] * hw;
+      g += sRgb[1] * sw + hRgb[1] * hw;
+      b += sRgb[2] * sw + hRgb[2] * hw;
+    }
+
     r = 128 + (r - 128) * contrast;
     g = 128 + (g - 128) * contrast;
     b = 128 + (b - 128) * contrast;
@@ -1813,7 +2616,9 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
         const t = x - 0.72;
         x = 0.72 + t / (1 + shoulder * t * 4.2);
       }
-      x = x * (1 - fade * 0.55) + 0.5 * fade * 0.55;
+      const effFade = expired ? Math.max(fade, 0.06) : fade;
+      x = x * (1 - effFade * 0.55) + 0.5 * effFade * 0.55;
+      if (hasCurve) x = evaluateToneCurveValue(clamp(x), cS, cM, cH);
       return x * 255;
     };
     r = tone(r); g = tone(g); b = tone(b);
@@ -1829,10 +2634,11 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     g = lum + (g - lum) * saturation;
     b = lum + (b - lum) * saturation;
 
-    if (grainAmount > 0) {
+    const effGrain = expired ? Math.max(grainAmount, 14) : grainAmount;
+    if (effGrain > 0) {
       noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
       const grainWeight = 1 - Math.max(0, (lum / 255 - 0.75) * 2.5);
-      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, grainAmount) * 0.24 * grainWeight;
+      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, effGrain) * 0.24 * grainWeight;
       r += n; g += n; b += n;
     }
 
@@ -1846,6 +2652,45 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
     d[i+2] = clamp(b / 255) * 255;
   }
   return imageData;
+}
+
+function applyLightLeakAndDarkroomOverlays(targetCanvas, settings){
+  const tctx = targetCanvas.getContext('2d');
+  const w = targetCanvas.width, h = targetCanvas.height;
+  const leakAmt = Math.max(0, Math.min(100, Number(settings.lightLeak || 0))) / 100;
+  const expired = !!settings.expiredMode;
+  if (leakAmt > 0) {
+    const s = ((Number(settings.lightLeakSeed) || 42) >>> 0) % 10000;
+    const edgeChoice = s % 4;
+    const posFrac = 0.15 + ((s * 37) % 70) / 100;
+    let gx0 = 0, gy0 = 0;
+    if (edgeChoice === 0) { gx0 = 0; gy0 = h * posFrac; }
+    else if (edgeChoice === 1) { gx0 = w; gy0 = h * posFrac; }
+    else if (edgeChoice === 2) { gx0 = w * posFrac; gy0 = 0; }
+    else { gx0 = w * posFrac; gy0 = h; }
+    const radius = Math.max(w, h) * (0.36 + leakAmt * 0.34);
+    const grad = tctx.createRadialGradient(gx0, gy0, 2, gx0, gy0, radius);
+    const alphaCore = (0.28 + leakAmt * 0.44).toFixed(3);
+    const alphaMid = (0.12 + leakAmt * 0.22).toFixed(3);
+    grad.addColorStop(0, `rgba(255, 118, 36, ${alphaCore})`);
+    grad.addColorStop(0.45, `rgba(232, 58, 72, ${alphaMid})`);
+    grad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+    tctx.save();
+    tctx.globalCompositeOperation = 'screen';
+    tctx.fillStyle = grad;
+    tctx.fillRect(0, 0, w, h);
+    tctx.restore();
+  }
+  if (expired) {
+    const fogGrad = tctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.25, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.65);
+    fogGrad.addColorStop(0, 'rgba(245, 224, 178, 0)');
+    fogGrad.addColorStop(1, 'rgba(214, 168, 112, 0.14)');
+    tctx.save();
+    tctx.globalCompositeOperation = 'screen';
+    tctx.fillStyle = fogGrad;
+    tctx.fillRect(0, 0, w, h);
+    tctx.restore();
+  }
 }
 
 function applyVignetteOverlay(targetCanvas, amount){
@@ -1870,6 +2715,80 @@ function applyOptionalFrameAndStamp(srcCanvas){
   const showDate = !!$('dateStamp')?.checked;
   const caption = ($('frameCaption')?.value || '').trim();
   if (borderMode === 'none' && !showDate && !caption) return srcCanvas;
+
+  if (borderMode === 'sprocket') {
+    const sidePad = Math.max(20, Math.round(srcCanvas.width * 0.04));
+    const railH = Math.max(46, Math.round(srcCanvas.height * 0.062));
+    const bottomPad = (showDate || caption) ? Math.max(30, Math.round(srcCanvas.height * 0.036)) : Math.max(18, Math.round(railH * 0.42));
+    const out = document.createElement('canvas');
+    out.width = srcCanvas.width + sidePad * 2;
+    out.height = srcCanvas.height + railH * 2 + bottomPad;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+
+    // Warm darkroom 35mm carrier strip
+    octx.fillStyle = '#141210';
+    octx.fillRect(0, 0, out.width, out.height);
+
+    // Subtle orange emulsion edge guide lines
+    octx.strokeStyle = 'rgba(232, 112, 42, 0.45)';
+    octx.lineWidth = Math.max(1.5, Math.round(railH * 0.03));
+    octx.strokeRect(sidePad * 0.55, railH * 0.78, out.width - sidePad * 1.1, srcCanvas.height + railH * 0.44);
+
+    // Draw photograph inside film gate
+    octx.drawImage(srcCanvas, sidePad, railH);
+
+    // Sprocket perforations along top and bottom rails
+    const holeW = Math.max(10, Math.round(railH * 0.24));
+    const holeH = Math.max(14, Math.round(railH * 0.36));
+    const holeR = Math.max(2, Math.round(holeW * 0.22));
+    const pitch = Math.max(24, Math.round(holeW * 2.35));
+    const topHoleY = Math.round((railH - holeH) * 0.5);
+    const botHoleY = railH + srcCanvas.height + Math.round((railH - holeH) * 0.5);
+
+    const roundHole = (hx, hy, hw, hh, hr) => {
+      octx.beginPath();
+      octx.moveTo(hx + hr, hy);
+      octx.lineTo(hx + hw - hr, hy);
+      octx.quadraticCurveTo(hx + hw, hy, hx + hw, hy + hr);
+      octx.lineTo(hx + hw, hy + hh - hr);
+      octx.quadraticCurveTo(hx + hw, hy + hh, hx + hw - hr, hy + hh);
+      octx.lineTo(hx + hr, hy + hh);
+      octx.quadraticCurveTo(hx, hy + hh, hx, hy + hh - hr);
+      octx.lineTo(hx, hy + hr);
+      octx.quadraticCurveTo(hx, hy, hx + hr, hy);
+      octx.closePath();
+    };
+
+    octx.fillStyle = '#09090a';
+    for (let hx = sidePad; hx + holeW <= out.width - sidePad; hx += pitch) {
+      roundHole(hx, topHoleY, holeW, holeH, holeR);
+      octx.fill();
+      roundHole(hx, botHoleY, holeW, holeH, holeR);
+      octx.fill();
+    }
+
+    // Frame stock markings & optional date/caption
+    const stockTag = (getRecipeEntry(state.recipe)?.short || 'AOMSAMUT 35MM').toUpperCase();
+    const frameTag = `${String(Math.min(state.rollLength, state.rollFrame + 1)).padStart(2, '0')}A`;
+    const fontPx = Math.max(12, Math.round(Math.min(out.width, out.height) * 0.018));
+    octx.font = `700 ${fontPx}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+    octx.textBaseline = 'middle';
+
+    const metaY = out.height - bottomPad * 0.5;
+    octx.fillStyle = '#e87838';
+    octx.textAlign = 'left';
+    const leftText = caption ? `${frameTag} · ${stockTag} · ${caption}` : `${frameTag} · ${stockTag}`;
+    octx.fillText(leftText, sidePad, metaY);
+
+    if (showDate) {
+      octx.fillStyle = '#e85b34';
+      octx.textAlign = 'right';
+      octx.fillText(new Date().toISOString().slice(0, 10), out.width - sidePad, metaY);
+    }
+    return out;
+  }
 
   const pad = borderMode === 'none' ? 0 : Math.max(24, Math.round(Math.min(srcCanvas.width, srcCanvas.height) * 0.045));
   const extraBottom = (showDate || caption) ? Math.max(28, Math.round(srcCanvas.height * 0.04)) : 0;
@@ -1926,6 +2845,7 @@ function updateExposureReadouts(){
   $('resolutionReadout').textContent = st.width ? `${st.width} × ${st.height}` : 'WAITING FOR CAMERA';
   $('resolutionSetting').textContent = st.width ? `${st.width} × ${st.height}` : 'Available after camera starts';
   $('topFormat').textContent = `JPEG · ${st.width ? Math.round(st.width * st.height / 1e6) + ' MP' : '— MP'} · ${state.aspect}`;
+  updateRollReadout();
 }
 function updatePreview(){
   $('grainPreview').style.opacity = '0';
@@ -1958,9 +2878,10 @@ function renderLivePreview(){
   previewCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
   previewCtx.restore();
   try {
+    const settingsNow = currentSettings();
     const rawFrame = previewCtx.getImageData(0, 0, w, h);
     const beforeData = state.splitWipeOn ? new Uint8ClampedArray(rawFrame.data) : null;
-    processFilmPixels(rawFrame, currentSettings(), 7, true);
+    processFilmPixels(rawFrame, settingsNow, 7, true);
     if (beforeData) {
       const splitX = Math.max(0, Math.min(w, Math.round(w * state.splitPos)));
       const d = rawFrame.data;
@@ -1975,6 +2896,7 @@ function renderLivePreview(){
       }
     }
     previewCtx.putImageData(rawFrame, 0, 0);
+    applyLightLeakAndDarkroomOverlays(previewCanvas, settingsNow);
     applyVignetteOverlay(previewCanvas, state.vignette);
     drawHistogramFromImageData(rawFrame);
   } catch (e) {
@@ -2036,6 +2958,16 @@ function buildRecipePayload(customName, customShort){
     adjustments: { ...v },
     vignette: state.vignette,
     halation: state.halation,
+    lightLeak: state.lightLeak,
+    lightLeakSeed: state.lightLeakSeed,
+    expiredMode: state.expiredMode,
+    curveShadows: state.curveShadows,
+    curveMidtones: state.curveMidtones,
+    curveHighlights: state.curveHighlights,
+    splitShadowHue: state.splitShadowHue,
+    splitShadowStrength: state.splitShadowStrength,
+    splitHighlightHue: state.splitHighlightHue,
+    splitHighlightStrength: state.splitHighlightStrength,
     profile: { ...baseProfile }
   };
 }
@@ -2064,6 +2996,16 @@ function exportActiveRecipeJson(){
       adjustments: values(),
       vignette: state.vignette,
       halation: state.halation,
+      lightLeak: state.lightLeak,
+      lightLeakSeed: state.lightLeakSeed,
+      expiredMode: state.expiredMode,
+      curveShadows: state.curveShadows,
+      curveMidtones: state.curveMidtones,
+      curveHighlights: state.curveHighlights,
+      splitShadowHue: state.splitShadowHue,
+      splitShadowStrength: state.splitShadowStrength,
+      splitHighlightHue: state.splitHighlightHue,
+      splitHighlightStrength: state.splitHighlightStrength,
       profile: { ...getProfileEntry(state.recipe) }
     }
   };
@@ -2119,7 +3061,17 @@ function persistCameraPrefs(){
       jpegQuality: state.jpegQuality,
       aspect: state.aspect,
       vignette: state.vignette,
-      halation: state.halation
+      halation: state.halation,
+      lightLeak: state.lightLeak,
+      lightLeakSeed: state.lightLeakSeed,
+      expiredMode: state.expiredMode,
+      curveShadows: state.curveShadows,
+      curveMidtones: state.curveMidtones,
+      curveHighlights: state.curveHighlights,
+      splitShadowHue: state.splitShadowHue,
+      splitShadowStrength: state.splitShadowStrength,
+      splitHighlightHue: state.splitHighlightHue,
+      splitHighlightStrength: state.splitHighlightStrength
     }));
   } catch (e) {
     console.warn('Could not persist camera preferences', e);
@@ -2141,6 +3093,16 @@ function restoreCameraPrefs(){
     $('grain').value = 0;
     if (typeof saved.vignette === 'number') state.vignette = saved.vignette;
     if (typeof saved.halation === 'number') state.halation = saved.halation;
+    if (typeof saved.lightLeak === 'number') state.lightLeak = saved.lightLeak;
+    if (typeof saved.lightLeakSeed === 'number') state.lightLeakSeed = saved.lightLeakSeed;
+    if (typeof saved.expiredMode === 'boolean') state.expiredMode = saved.expiredMode;
+    if (typeof saved.curveShadows === 'number') state.curveShadows = saved.curveShadows;
+    if (typeof saved.curveMidtones === 'number') state.curveMidtones = saved.curveMidtones;
+    if (typeof saved.curveHighlights === 'number') state.curveHighlights = saved.curveHighlights;
+    if (typeof saved.splitShadowHue === 'number') state.splitShadowHue = saved.splitShadowHue;
+    if (typeof saved.splitShadowStrength === 'number') state.splitShadowStrength = saved.splitShadowStrength;
+    if (typeof saved.splitHighlightHue === 'number') state.splitHighlightHue = saved.splitHighlightHue;
+    if (typeof saved.splitHighlightStrength === 'number') state.splitHighlightStrength = saved.splitHighlightStrength;
     if (typeof saved.gridOn === 'boolean') {
       state.gridOn = saved.gridOn;
       $('grid').style.display = state.gridOn ? 'block' : 'none';
@@ -2168,10 +3130,20 @@ $('reset').addEventListener('click', () => {
   Object.entries(defaults).forEach(([id, val]) => { if ($(id)) $(id).value = val; });
   state.vignette = 0;
   state.halation = 0;
+  state.lightLeak = 0;
+  state.expiredMode = false;
+  state.curveShadows = 0;
+  state.curveMidtones = 0;
+  state.curveHighlights = 0;
+  state.splitShadowHue = 195;
+  state.splitShadowStrength = 0;
+  state.splitHighlightHue = 36;
+  state.splitHighlightStrength = 0;
   $('temperatureDrawer').value = 5500;
   $('tintDrawer').value = 0;
   $('awbBtn').classList.add('active');
   updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
 });
 $('resetCameraBtn').addEventListener('click', () => {
   $('zoom').value = $('zoom').min || 1;
@@ -2320,7 +3292,7 @@ $('focusBtn').addEventListener('click', async () => {
   const mode = state.focusModes[state.focusModeIndex];
   if (await applyTrackConstraint('focusMode', mode)) {
     $('focusBtn').textContent = 'FOCUS · ' + mode.toUpperCase();
-    $('focusReadout').textContent = 'AF · ' + mode.toUpperCase();
+    updateRollReadout();
   }
 });
 $('qualityBtn').addEventListener('click', () => {
@@ -2447,10 +3419,10 @@ async function processCanvasInTiles(targetCanvas, settings, seed=7){
   for (let y = 0; y < targetCanvas.height; y += tileHeight) {
     const h = Math.min(tileHeight, targetCanvas.height - y);
     const frame = targetCtx.getImageData(0, y, targetCanvas.width, h);
-    processFilmPixels(frame, settings, seed + Math.floor(y / tileHeight), state.lutMode === 'baked');
+    await processImageDataOffThread(frame, settings, seed + Math.floor(y / tileHeight), state.lutMode === 'baked');
     targetCtx.putImageData(frame, 0, y);
-    if (y + tileHeight < targetCanvas.height) await new Promise(resolve => setTimeout(resolve, 0));
   }
+  applyLightLeakAndDarkroomOverlays(targetCanvas, settings);
 }
 async function getOptionalLocation(){
   if (!$('geotagging')?.checked || !navigator.geolocation) return null;
@@ -2472,6 +3444,23 @@ function playShutterClick(){
     g.connect(a.destination);
     o.start();
     o.stop(a.currentTime + 0.045);
+    o.onended = () => a.close();
+  } catch (e) {}
+}
+function playFilmAdvanceSound(){
+  if (!$('shutterSound')?.checked) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const a = new AC(), o = a.createOscillator(), g = a.createGain();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(190, a.currentTime + 0.05);
+    o.frequency.exponentialRampToValueAtTime(420, a.currentTime + 0.14);
+    g.gain.value = 0.02;
+    o.connect(g);
+    g.connect(a.destination);
+    o.start(a.currentTime + 0.05);
+    o.stop(a.currentTime + 0.15);
     o.onended = () => a.close();
   } catch (e) {}
 }
@@ -2546,8 +3535,9 @@ async function takePhoto(){
     const originalBlob = await canvasBlob(canvas, 0.98);
 
     message.textContent = 'Applying your film look…';
+    const settingsNow = currentSettings();
     ctx.putImageData(cleanFrame, 0, 0);
-    await processCanvasInTiles(canvas, currentSettings(), 7);
+    await processCanvasInTiles(canvas, settingsNow, 7);
     applyVignetteOverlay(canvas, state.vignette);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
@@ -2564,7 +3554,7 @@ async function takePhoto(){
       filmBlob,
       originalBlob,
       createdAt: Date.now(),
-      settings: currentSettings(),
+      settings: settingsNow,
       aspect: state.aspect,
       pixelWidth: framedCanvas.width,
       pixelHeight: framedCanvas.height,
@@ -2576,6 +3566,7 @@ async function takePhoto(){
     await renderGallery();
     message.textContent = `Photo saved · ${megapixels} MP · ${framedCanvas.width} × ${framedCanvas.height} px.`;
     $('resolutionSetting').textContent = `${megapixels} MP · ${framedCanvas.width} × ${framedCanvas.height}`;
+    await advanceRollAfterCapture();
   } catch (e) {
     console.error('Direct shutter capture failed:', e);
     message.textContent = 'Capture failed: ' + (e?.message || 'Please restart the camera and try again.');
@@ -2658,10 +3649,16 @@ function renderLooksPanel(){
   const allEntries = Object.entries(recipes).concat(state.customRecipe ? [['custom', state.customRecipe]] : []);
   const defaultCustomName = state.customRecipe?.name || '';
   const defaultCustomShort = state.customRecipe?.short || '';
-  openPanel('Looks / LUT Browser', `
+  openPanel('Looks / Darkroom', `
     <div class="eyebrow">FILM PROFILES · ${String(allEntries.length).padStart(2, '0')} LOOKS</div>
     <div class="panel-option-grid" style="margin:10px 0">
       ${allEntries.map(([key, r]) => `<button type="button" class="panel-option ${state.recipe === key ? 'active' : ''}" data-look="${key}">${r.name.toUpperCase()}<small>${r.desc}</small></button>`).join('')}
+    </div>
+    <div class="eyebrow" style="margin-top:16px">LIGHT LEAK &amp; EXPIRED STOCK</div>
+    ${panelRange('panelLeak', 'Canister light leak', 0, 100, 1, state.lightLeak, '%')}
+    <div class="panel-actions">
+      <button type="button" id="cycleLeakSeedBtn">NEW LEAK SEED (#${state.lightLeakSeed})</button>
+      <button type="button" id="toggleExpiredBtn" class="${state.expiredMode ? 'active' : ''}">${state.expiredMode ? 'EXPIRED STOCK · ON' : 'EXPIRED STOCK · OFF'}</button>
     </div>
     <div class="eyebrow" style="margin-top:14px">CUSTOM RECIPE · NAME &amp; JSON</div>
     <div class="panel-form-grid">
@@ -2691,6 +3688,25 @@ function renderLooksPanel(){
     </div>
   `);
   $('controlPanelBody').querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { selectRecipe(b.dataset.look); renderLooksPanel(); }));
+  bindPanelRange('panelLeak', v => {
+    state.lightLeak = v;
+    persistCameraPrefs();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  }, '%');
+  $('cycleLeakSeedBtn').addEventListener('click', () => {
+    state.lightLeakSeed = ((Math.imul(state.lightLeakSeed || 17, 1664525) + 1013904223) >>> 0) % 9999 + 1;
+    try { localStorage.setItem('aomsamutLightLeakSeed', String(state.lightLeakSeed)); } catch (e) {}
+    if (!state.lightLeak) state.lightLeak = 45;
+    persistCameraPrefs();
+    renderLooksPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  $('toggleExpiredBtn').addEventListener('click', () => {
+    state.expiredMode = !state.expiredMode;
+    persistCameraPrefs();
+    renderLooksPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
   $('saveCustomLookBtn').addEventListener('click', () => {
     saveCurrentAsCustomRecipe($('customRecipeName')?.value, $('customRecipeShort')?.value);
     renderLooksPanel();
@@ -2737,6 +3753,16 @@ $('recipeFile').addEventListener('change', async e => {
     }
     if (Number.isFinite(Number(data.vignette))) state.vignette = Number(data.vignette);
     if (Number.isFinite(Number(data.halation))) state.halation = Number(data.halation);
+    if (Number.isFinite(Number(data.lightLeak))) state.lightLeak = Number(data.lightLeak);
+    if (Number.isFinite(Number(data.lightLeakSeed))) state.lightLeakSeed = Number(data.lightLeakSeed);
+    if (typeof data.expiredMode === 'boolean') state.expiredMode = data.expiredMode;
+    if (Number.isFinite(Number(data.curveShadows))) state.curveShadows = Number(data.curveShadows);
+    if (Number.isFinite(Number(data.curveMidtones))) state.curveMidtones = Number(data.curveMidtones);
+    if (Number.isFinite(Number(data.curveHighlights))) state.curveHighlights = Number(data.curveHighlights);
+    if (Number.isFinite(Number(data.splitShadowHue))) state.splitShadowHue = Number(data.splitShadowHue);
+    if (Number.isFinite(Number(data.splitShadowStrength))) state.splitShadowStrength = Number(data.splitShadowStrength);
+    if (Number.isFinite(Number(data.splitHighlightHue))) state.splitHighlightHue = Number(data.splitHighlightHue);
+    if (Number.isFinite(Number(data.splitHighlightStrength))) state.splitHighlightStrength = Number(data.splitHighlightStrength);
     try { localStorage.setItem('aomsamutCustomRecipe', JSON.stringify(state.customRecipe)); } catch (err) {}
     selectRecipe('custom');
     renderLooksPanel();
@@ -2763,8 +3789,54 @@ $('lutFile').addEventListener('change', async e => {
   e.target.value = '';
 });
 
+function drawToneCurveCanvas(){
+  const c = $('toneCurveCanvas');
+  if (!c) return;
+  const g = c.getContext('2d');
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+
+  g.strokeStyle = '#ffffff18';
+  g.lineWidth = 1;
+  for (let i = 1; i <= 3; i++) {
+    const p = (w / 4) * i;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke();
+    const py = (h / 4) * i;
+    g.beginPath(); g.moveTo(0, py); g.lineTo(w, py); g.stroke();
+  }
+
+  g.strokeStyle = '#ffffff2e';
+  g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(0, h); g.lineTo(w, 0); g.stroke();
+  g.setLineDash([]);
+
+  g.strokeStyle = '#e84b2e';
+  g.lineWidth = 2.2;
+  g.beginPath();
+  for (let px = 0; px <= w; px += 4) {
+    const inX = px / w;
+    const outY = evaluateToneCurveValue(inX, state.curveShadows, state.curveMidtones, state.curveHighlights);
+    const cy = h - outY * h;
+    if (px === 0) g.moveTo(px, cy);
+    else g.lineTo(px, cy);
+  }
+  g.stroke();
+
+  const anchors = [0.22, 0.50, 0.78];
+  anchors.forEach(ax => {
+    const ay = evaluateToneCurveValue(ax, state.curveShadows, state.curveMidtones, state.curveHighlights);
+    g.fillStyle = '#f2f2f0';
+    g.beginPath();
+    g.arc(ax * w, h - ay * h, 4.5, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#e84b2e';
+    g.lineWidth = 1.5;
+    g.stroke();
+  });
+}
+
 function renderColorPanel(){
-  openPanel('Color Control · WB', `
+  openPanel('Color · WB, Split & Curve', `
     <div class="panel-actions">
       <button type="button" id="wbAuto" class="${state.wbPreset === 'AWB' ? 'active' : ''}">AUTO WB</button>
       <button type="button" id="wbManual" class="${state.wbPreset === 'MWB' ? 'active' : ''}">MANUAL WB</button>
@@ -2776,7 +3848,28 @@ function renderColorPanel(){
     ${panelRange('panelTemp', 'Temperature', 2500, 9000, 100, Number($('temperature').value), ' K')}
     ${panelRange('panelTint', 'Tint', -50, 50, 1, Number($('tint').value), '')}
     <div class="panel-actions"><button type="button" id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
+    <div class="eyebrow" style="margin-top:18px">SPLIT-TONING · SHADOWS &amp; HIGHLIGHTS</div>
+    ${panelRange('splitShadowHue', 'Shadow hue', 0, 360, 1, state.splitShadowHue, '°')}
+    ${panelRange('splitShadowStrength', 'Shadow split strength', 0, 100, 1, state.splitShadowStrength, '%')}
+    ${panelRange('splitHighlightHue', 'Highlight hue', 0, 360, 1, state.splitHighlightHue, '°')}
+    ${panelRange('splitHighlightStrength', 'Highlight split strength', 0, 100, 1, state.splitHighlightStrength, '%')}
+    <div class="panel-actions">
+      <button type="button" id="splitTealOrangeBtn">TEAL &amp; ORANGE</button>
+      <button type="button" id="splitGoldenFadeBtn">GOLDEN FADE</button>
+      <button type="button" id="splitResetBtn">RESET SPLIT-TONE</button>
+    </div>
+    <div class="eyebrow" style="margin-top:18px">3-POINT TONE CURVE</div>
+    <canvas id="toneCurveCanvas" class="curve-canvas" width="320" height="126"></canvas>
+    ${panelRange('curveShadows', 'Shadows', -50, 50, 1, state.curveShadows, '')}
+    ${panelRange('curveMidtones', 'Midtones', -50, 50, 1, state.curveMidtones, '')}
+    ${panelRange('curveHighlights', 'Highlights', -50, 50, 1, state.curveHighlights, '')}
+    <div class="panel-actions">
+      <button type="button" id="curveSCurveBtn">S-CURVE</button>
+      <button type="button" id="curveMatteBtn">MATTE LIFT</button>
+      <button type="button" id="curveResetBtn">RESET CURVE</button>
+    </div>
   `);
+  drawToneCurveCanvas();
   $('wbAuto').addEventListener('click', () => {
     state.wbPreset = 'AWB';
     $('temperature').value = $('temperatureDrawer').value = 5500;
@@ -2792,8 +3885,48 @@ function renderColorPanel(){
     syncWhiteBalance('main');
     renderColorPanel();
   }));
-  bindPanelRange('panelTemp', v => { $('temperature').value = $('temperatureDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); }, ' K');
-  bindPanelRange('panelTint', v => { $('tint').value = $('tintDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); }, '');
+  bindPanelRange('panelTemp', v => { $('temperature').value = $('temperatureDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, ' K');
+  bindPanelRange('panelTint', v => { $('tint').value = $('tintDrawer').value = v; state.wbPreset = 'MWB'; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
+  bindPanelRange('splitShadowHue', v => { state.splitShadowHue = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '°');
+  bindPanelRange('splitShadowStrength', v => { state.splitShadowStrength = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
+  bindPanelRange('splitHighlightHue', v => { state.splitHighlightHue = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '°');
+  bindPanelRange('splitHighlightStrength', v => { state.splitHighlightStrength = v; persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
+  $('splitTealOrangeBtn').addEventListener('click', () => {
+    state.splitShadowHue = 192; state.splitShadowStrength = 42;
+    state.splitHighlightHue = 34; state.splitHighlightStrength = 38;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  $('splitGoldenFadeBtn').addEventListener('click', () => {
+    state.splitShadowHue = 225; state.splitShadowStrength = 24;
+    state.splitHighlightHue = 44; state.splitHighlightStrength = 48;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  $('splitResetBtn').addEventListener('click', () => {
+    state.splitShadowHue = 195; state.splitShadowStrength = 0;
+    state.splitHighlightHue = 36; state.splitHighlightStrength = 0;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  bindPanelRange('curveShadows', v => { state.curveShadows = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
+  bindPanelRange('curveMidtones', v => { state.curveMidtones = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
+  bindPanelRange('curveHighlights', v => { state.curveHighlights = v; drawToneCurveCanvas(); persistCameraPrefs(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '');
+  $('curveSCurveBtn').addEventListener('click', () => {
+    state.curveShadows = -16; state.curveMidtones = 4; state.curveHighlights = 16;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  $('curveMatteBtn').addEventListener('click', () => {
+    state.curveShadows = 22; state.curveMidtones = 6; state.curveHighlights = -8;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
+  $('curveResetBtn').addEventListener('click', () => {
+    state.curveShadows = 0; state.curveMidtones = 0; state.curveHighlights = 0;
+    persistCameraPrefs(); renderColorPanel();
+    if (state.stream && video.readyState >= 2) renderLivePreview();
+  });
   $('grayCard').addEventListener('click', () => {
     if (!state.stream || !video.videoWidth) {
       message.textContent = 'Start the camera and point it at a neutral grey card first.';
@@ -2864,12 +3997,18 @@ function renderExposurePanel(){
 }
 
 function renderModesPanel(){
-  openPanel('Modes + Profiles', `
+  openPanel('Modes + Film Roll', `
     <div class="panel-option-grid">
       <button type="button" class="panel-option active" data-mode="photo">PHOTO<small>Still photography</small></button>
       <button type="button" class="panel-option" data-mode="zen">ZEN<small>Minimal camera screen</small></button>
       <button type="button" class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
       <button type="button" class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
+    </div>
+    <div class="eyebrow" style="margin-top:16px">FILM ROLL CASSETTE · ${String(state.rollFrame + 1).padStart(2, '0')} / ${String(state.rollLength).padStart(2, '0')}</div>
+    <div class="panel-actions">
+      <button type="button" data-roll-len="24" class="${state.rollLength === 24 ? 'active' : ''}">24-FRAME ROLL</button>
+      <button type="button" data-roll-len="36" class="${state.rollLength === 36 ? 'active' : ''}">36-FRAME ROLL</button>
+      <button type="button" id="newRollBtn">LOAD NEW ROLL</button>
     </div>
   `);
   $('controlPanelBody').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
@@ -2879,6 +4018,15 @@ function renderModesPanel(){
     if (b.dataset.mode === 'film') selectRecipe('gold');
     renderModesPanel();
   }));
+  $('controlPanelBody').querySelectorAll('[data-roll-len]').forEach(b => b.addEventListener('click', () => {
+    setRollLength(Number(b.dataset.rollLen));
+    renderModesPanel();
+  }));
+  $('newRollBtn').addEventListener('click', () => {
+    startNewRoll();
+    message.textContent = `Loaded fresh ${state.rollLength}-frame roll (Leak seed #${state.lightLeakSeed}).`;
+    renderModesPanel();
+  });
 }
 
 function renderOpticsPanel(){
@@ -2907,8 +4055,8 @@ function renderOpticsPanel(){
     $('zoomValue').textContent = v.toFixed(1) + '×';
     await applyTrackConstraint('zoom', v);
   }, '×');
-  bindPanelRange('opticsVignette', v => { state.vignette = v; updatePreview(); }, '%');
-  bindPanelRange('opticsHalation', v => { state.halation = v; updatePreview(); }, '%');
+  bindPanelRange('opticsVignette', v => { state.vignette = v; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
+  bindPanelRange('opticsHalation', v => { state.halation = v; updatePreview(); if (state.stream && video.readyState >= 2) renderLivePreview(); }, '%');
 }
 
 function toggleZen(force){
@@ -3027,8 +4175,9 @@ $('photoImportFile').addEventListener('change', async e => {
     ctx.putImageData(flatFrame, 0, 0);
     const originalBlob = await canvasBlob(canvas, 0.98);
 
+    const settingsNow = currentSettings();
     ctx.putImageData(cleanFrame, 0, 0);
-    await processCanvasInTiles(canvas, currentSettings(), 7);
+    await processCanvasInTiles(canvas, settingsNow, 7);
     applyVignetteOverlay(canvas, state.vignette);
     const framedCanvas = applyOptionalFrameAndStamp(canvas);
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
@@ -3044,7 +4193,7 @@ $('photoImportFile').addEventListener('change', async e => {
       filmBlob,
       originalBlob,
       createdAt: Date.now(),
-      settings: currentSettings(),
+      settings: settingsNow,
       aspect: state.aspect,
       pixelWidth: framedCanvas.width,
       pixelHeight: framedCanvas.height,
@@ -3054,6 +4203,7 @@ $('photoImportFile').addEventListener('change', async e => {
     });
     await renderGallery();
     message.textContent = 'Imported photo processed with ' + (getRecipeEntry(state.recipe)?.name || state.recipe) + ' and saved to Film Roll.';
+    await advanceRollAfterCapture();
   } catch (err) {
     console.error(err);
     message.textContent = err?.message || 'Could not process imported photo.';
@@ -3065,9 +4215,11 @@ $('photoImportFile').addEventListener('change', async e => {
 
 // Init
 setupPwaManifestAndWorker();
+initPixelWorker();
 selectRecipe('gold');
 restoreCameraPrefs();
 setAspect(state.aspect);
+updateRollReadout();
 openFilmDatabase().then(renderGallery).catch(e => {
   console.warn(e);
   message.textContent = 'Film Roll storage is unavailable in this browser session.';
@@ -3078,7 +4230,9 @@ if ($('returnCamera')?.checked) {
 window.addEventListener('pagehide', () => {
   stopPreviewLoop();
   revokeGalleryUrls();
-  revokeModalUrl();
+  revokeModalUrls();
+  if (pixelWorker) { try { pixelWorker.terminate(); } catch (e) {} pixelWorker = null; }
+  if (pixelWorkerUrl) { URL.revokeObjectURL(pixelWorkerUrl); pixelWorkerUrl = null; }
   if (state.stream) state.stream.getTracks().forEach(track => track.stop());
 });
 </script>
