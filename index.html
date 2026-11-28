@@ -468,9 +468,10 @@ button{cursor:pointer}
   padding-top:12px;
   border-top:1px solid var(--line);
 }
-.gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gallery-meta{display:flex;align-items:center;gap:8px}
 .gallery-actions{display:flex;align-items:center;gap:12px}
-#galleryImport,#galleryExpand{
+#galleryImport,#galleryExpand,#galleryClear{
   background:none;
   border:0;
   color:var(--orange);
@@ -478,6 +479,7 @@ button{cursor:pointer}
   letter-spacing:1px;
   padding:5px 0;
 }
+#galleryClear{color:#aaa}
 .gallery .description{display:none}
 #photos{display:flex;gap:7px;overflow-x:auto;padding:9px 0}
 .gallery.expanded #photos{
@@ -516,8 +518,26 @@ button{cursor:pointer}
   padding:22px;
 }
 .modal.open{display:flex}
-.modal img{max-width:100%;max-height:67svh;object-fit:contain;border-radius:4px}
-.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:14px 0}
+.modal img{max-width:100%;max-height:62svh;object-fit:contain;border-radius:4px}
+.modal-toggle{
+  display:flex;
+  gap:8px;
+  margin-top:10px;
+}
+.modal-toggle button{
+  background:#1d1e1c;
+  border:1px solid #494a46;
+  color:#ccc;
+  padding:6px 12px;
+  border-radius:16px;
+  font-size:9px;
+  letter-spacing:.9px;
+}
+.modal-toggle button.active{
+  border-color:var(--orange);
+  color:var(--orange);
+}
+.modal-title{font-size:11px;letter-spacing:1px;color:#ddd;margin:12px 0}
 .modal-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .modal-actions button{
   background:#252622;
@@ -871,9 +891,13 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 
   <div class="gallery" id="gallery">
     <div class="gallery-heading">
-      <div class="eyebrow">YOUR FILM ROLL</div>
+      <div class="gallery-meta">
+        <div class="eyebrow">YOUR FILM ROLL</div>
+        <span class="eyebrow" id="galleryStats">0 PHOTOS · 0.0 MB</span>
+      </div>
       <div class="gallery-actions">
         <button id="galleryImport" type="button">+ IMPORT</button>
+        <button id="galleryClear" type="button">CLEAR</button>
         <button id="galleryExpand" type="button">VIEW ALL</button>
       </div>
     </div>
@@ -969,7 +993,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <label>Direct capture resolution</label>
       <output id="resolutionSetting">Available after camera starts</output>
     </div>
-    <p class="capability-note">Direct shutter capture is automatic. The shutter captures directly from the live camera at the highest resolution your browser provides, then applies your film look and optional border/date stamp.</p>
+    <p class="capability-note">Uses high-resolution still capture when available on your device, then applies your film look and optional border/date stamp.</p>
   </div>
 
   <div class="panel">
@@ -1011,6 +1035,10 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 <div class="modal" id="photoModal" aria-hidden="true">
   <button class="modal-close" id="modalClose" type="button" aria-label="Close">×</button>
   <img id="modalImage" alt="Selected film photograph">
+  <div class="modal-toggle" role="group" aria-label="Preview version">
+    <button type="button" id="viewFilmBtn" class="active">FILM LOOK</button>
+    <button type="button" id="viewOriginalBtn">FLAT ORIGINAL</button>
+  </div>
   <div class="modal-title" id="modalTitle">FILM PHOTOGRAPH</div>
   <div class="modal-actions">
     <button class="primary" id="modalSaveFilm" type="button">SAVE FILM PHOTO</button>
@@ -1060,11 +1088,14 @@ const defaults = {exposure:0, warmth:0, saturation:100, grain:0, contrast:100, t
 
 const state = {
   stream: null,
+  imageCapture: null,
   facing: 'environment',
   recipe: 'gold',
-  photoNumber: 0,
+  photoNumber: Number(localStorage.getItem('aomsamutPhotoNumber') || 0),
   db: null,
   selectedPhoto: null,
+  activeModalPhoto: null,
+  modalViewMode: 'film',
   galleryUrls: [],
   modalUrl: null,
   cameraCaps: {},
@@ -1143,6 +1174,15 @@ function deletePhoto(id){
     tx.onerror = () => reject(tx.error);
   });
 }
+function clearAllPhotos(){
+  return new Promise((resolve, reject) => {
+    if (!state.db) { resolve(); return; }
+    const tx = state.db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').clear();
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
 function revokeGalleryUrls(){
   state.galleryUrls.forEach(url => URL.revokeObjectURL(url));
   state.galleryUrls = [];
@@ -1153,10 +1193,17 @@ function revokeModalUrl(){
     state.modalUrl = null;
   }
 }
+function updateGalleryStats(photos){
+  const count = photos.length;
+  const bytes = photos.reduce((sum, p) => sum + (p.filmBlob?.size || 0) + (p.originalBlob?.size || 0), 0);
+  const mb = (bytes / (1024 * 1024)).toFixed(1);
+  $('galleryStats').textContent = `${count} ${count === 1 ? 'PHOTO' : 'PHOTOS'} · ${mb} MB`;
+}
 async function renderGallery(){
   if (!state.db) return;
   revokeGalleryUrls();
   const photos = await getAllPhotos();
+  updateGalleryStats(photos);
   const container = $('photos');
   container.innerHTML = '';
   if (!photos.length) {
@@ -1181,18 +1228,30 @@ async function renderGallery(){
     container.append(item);
   });
 }
+function syncModalPreview(){
+  const photo = state.activeModalPhoto;
+  if (!photo) return;
+  const useOriginal = state.modalViewMode === 'original' && photo.originalBlob;
+  const blob = useOriginal ? photo.originalBlob : photo.filmBlob;
+  if (!blob) return;
+  revokeModalUrl();
+  const url = URL.createObjectURL(blob);
+  state.modalUrl = url;
+  $('modalImage').src = url;
+  $('modalTitle').textContent = (useOriginal ? (photo.originalName || 'FLAT ORIGINAL') : (photo.filmName || 'FILM PHOTOGRAPH'));
+  $('viewFilmBtn').classList.toggle('active', !useOriginal);
+  $('viewOriginalBtn').classList.toggle('active', !!useOriginal);
+}
 async function openPhoto(id){
   const photo = await getPhoto(id);
   if (!photo || !photo.filmBlob) {
     message.textContent = 'Could not load photo preview.';
     return;
   }
-  revokeModalUrl();
   state.selectedPhoto = id;
-  const url = URL.createObjectURL(photo.filmBlob);
-  state.modalUrl = url;
-  $('modalImage').src = url;
-  $('modalTitle').textContent = photo.filmName || 'FILM PHOTOGRAPH';
+  state.activeModalPhoto = photo;
+  state.modalViewMode = 'film';
+  syncModalPreview();
   $('photoModal').classList.add('open');
   $('photoModal').setAttribute('aria-hidden', 'false');
 }
@@ -1202,6 +1261,7 @@ function closePhoto(){
   $('modalImage').removeAttribute('src');
   revokeModalUrl();
   state.selectedPhoto = null;
+  state.activeModalPhoto = null;
 }
 async function savePhotoVersion(id, version){
   const photo = await getPhoto(id);
@@ -1242,8 +1302,21 @@ $('galleryExpand').addEventListener('click', () => {
   const expanded = $('gallery').classList.toggle('expanded');
   $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
 });
+$('galleryClear').addEventListener('click', async () => {
+  if (!state.db) return;
+  try {
+    await clearAllPhotos();
+    await renderGallery();
+    message.textContent = 'Cleared all photographs from your Film Roll.';
+  } catch (err) {
+    console.error(err);
+    message.textContent = 'Could not clear Film Roll.';
+  }
+});
 $('galleryImport').addEventListener('click', () => $('photoImportFile').click());
 $('modalClose').addEventListener('click', closePhoto);
+$('viewFilmBtn').addEventListener('click', () => { state.modalViewMode = 'film'; syncModalPreview(); });
+$('viewOriginalBtn').addEventListener('click', () => { state.modalViewMode = 'original'; syncModalPreview(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closePhoto();
@@ -1398,7 +1471,8 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
 
     if (grainAmount > 0) {
       noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) | 0;
-      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, grainAmount) * 0.25;
+      const grainWeight = 1 - Math.max(0, (lum / 255 - 0.75) * 2.5);
+      const n = ((noiseSeed >>> 0) / 4294967295 - 0.5) * Math.min(18, grainAmount) * 0.24 * grainWeight;
       r += n; g += n; b += n;
     }
 
@@ -1640,7 +1714,7 @@ $('resetCameraBtn').addEventListener('click', () => {
   message.textContent = 'Camera controls returned to their available defaults.';
 });
 $('openPhotoSettings').addEventListener('click', () => {
-  message.textContent = 'Photo output: JPEG from camera stream or imported image, with optional border/date stamp.';
+  message.textContent = 'Photo output: JPEG from still capture or camera stream, with optional border/date stamp.';
 });
 
 function setControlSupport(){
@@ -1759,6 +1833,7 @@ async function startCamera(){
   }
   try {
     stopPreviewLoop();
+    state.imageCapture = null;
     if (state.stream) state.stream.getTracks().forEach(t => t.stop());
     const attempts = [
       {
@@ -1809,16 +1884,20 @@ async function startCamera(){
         setTimeout(resolve, 1000);
       });
     }
+    const track = state.stream.getVideoTracks()[0];
+    if (track && typeof window.ImageCapture === 'function') {
+      try { state.imageCapture = new window.ImageCapture(track); } catch (e) { state.imageCapture = null; }
+    }
     state.torchOn = false;
     setControlSupport();
     try {
-      const caps = state.stream.getVideoTracks()[0]?.getCapabilities?.() || {};
+      const caps = track?.getCapabilities?.() || {};
       const advanced = {};
       if (caps.focusMode?.includes('continuous')) advanced.focusMode = 'continuous';
       if (caps.exposureMode?.includes('continuous')) advanced.exposureMode = 'continuous';
       if (caps.whiteBalanceMode?.includes('continuous')) advanced.whiteBalanceMode = 'continuous';
       if (Object.keys(advanced).length) {
-        await state.stream.getVideoTracks()[0].applyConstraints({advanced: [advanced]});
+        await track.applyConstraints({advanced: [advanced]});
       }
     } catch (e) {
       console.info('Some automatic camera controls are managed by the browser.', e);
@@ -1858,7 +1937,7 @@ async function canvasBlob(targetCanvas, quality=state.jpegQuality){
 }
 async function processCanvasInTiles(targetCanvas, settings, seed=7){
   const targetCtx = targetCanvas.getContext('2d', {willReadFrequently: true});
-  const tileHeight = 384;
+  const tileHeight = 768;
   for (let y = 0; y < targetCanvas.height; y += tileHeight) {
     const h = Math.min(tileHeight, targetCanvas.height - y);
     const frame = targetCtx.getImageData(0, y, targetCanvas.width, h);
@@ -1891,6 +1970,27 @@ function playShutterClick(){
   } catch (e) {}
 }
 
+async function getCaptureSourceImage(){
+  if (state.imageCapture && typeof state.imageCapture.takePhoto === 'function') {
+    try {
+      const stillBlob = await state.imageCapture.takePhoto();
+      if (stillBlob && stillBlob.size > 0) {
+        if (typeof window.createImageBitmap === 'function') {
+          const bmp = await window.createImageBitmap(stillBlob);
+          return { source: bmp, width: bmp.width, height: bmp.height, cleanup: () => bmp.close?.() };
+        }
+        const img = new Image();
+        const objUrl = URL.createObjectURL(stillBlob);
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = objUrl; });
+        return { source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, cleanup: () => URL.revokeObjectURL(objUrl) };
+      }
+    } catch (e) {
+      console.info('Falling back to video frame capture:', e);
+    }
+  }
+  return { source: video, width: video.videoWidth, height: video.videoHeight, cleanup: () => {} };
+}
+
 async function takePhoto(){
   if (state.shutterBusy) return;
   if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
@@ -1901,6 +2001,7 @@ async function takePhoto(){
   const shutter = $('shutter');
   shutter.disabled = true;
   shutter.style.opacity = '.55';
+  let captured = null;
   try {
     if (state.selfTimer) {
       for (let n = state.selfTimer; n > 0; n--) {
@@ -1912,7 +2013,9 @@ async function takePhoto(){
       throw new Error('Camera paused. Please restart the camera.');
     }
     playShutterClick();
-    const width = video.videoWidth, height = video.videoHeight;
+    captured = await getCaptureSourceImage();
+    const width = captured.width || video.videoWidth;
+    const height = captured.height || video.videoHeight;
     const [rw, rh] = state.aspect.split('/').map(Number);
     const ratio = (rw && rh) ? (rw / rh) : 0.75;
     const sourceRatio = width / height;
@@ -1927,7 +2030,7 @@ async function takePhoto(){
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(captured.source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
     ctx.restore();
 
     const cleanFrame = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -1943,6 +2046,7 @@ async function takePhoto(){
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
 
     state.photoNumber++;
+    try { localStorage.setItem('aomsamutPhotoNumber', String(state.photoNumber)); } catch (e) {}
     const n = String(state.photoNumber).padStart(3, '0');
     const megapixels = (framedCanvas.width * framedCanvas.height / 1000000).toFixed(1);
     const location = await getOptionalLocation();
@@ -1969,6 +2073,7 @@ async function takePhoto(){
     console.error('Direct shutter capture failed:', e);
     message.textContent = 'Capture failed: ' + (e?.message || 'Please restart the camera and try again.');
   } finally {
+    captured?.cleanup?.();
     state.shutterBusy = false;
     shutter.disabled = false;
     shutter.style.opacity = '1';
@@ -2352,6 +2457,7 @@ $('photoImportFile').addEventListener('change', async e => {
     const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
 
     state.photoNumber++;
+    try { localStorage.setItem('aomsamutPhotoNumber', String(state.photoNumber)); } catch (err) {}
     const n = String(state.photoNumber).padStart(3, '0');
     await storePhoto({
       filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
