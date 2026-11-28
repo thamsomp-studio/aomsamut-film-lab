@@ -124,10 +124,36 @@ button{cursor:pointer}
   object-fit:fill;
   display:none;
 }
-#placeholder{text-align:center;padding:25px;color:#aaa;max-width:270px;z-index:1}
+#placeholder{text-align:center;padding:25px;color:#aaa;max-width:300px;z-index:1}
 #placeholder .symbol{font-size:52px;margin-bottom:14px}
 #placeholder .title{letter-spacing:3px;font-size:11px;color:var(--cream)}
 #placeholder p{font-size:11px;line-height:1.7;margin:8px 0 0}
+.placeholder-btns{
+  margin-top:14px;
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  flex-wrap:wrap;
+}
+.btn-accent{
+  background:var(--orange);
+  color:#fff;
+  border:0;
+  border-radius:18px;
+  padding:8px 14px;
+  font-size:9.5px;
+  letter-spacing:1px;
+}
+.btn-ghost{
+  background:#242427;
+  color:var(--cream);
+  border:1px solid #48484d;
+  border-radius:18px;
+  padding:8px 14px;
+  font-size:9.5px;
+  letter-spacing:1px;
+}
+
 .grid{
   position:absolute;
   inset:0;
@@ -441,8 +467,9 @@ button{cursor:pointer}
   padding-top:12px;
   border-top:1px solid var(--line);
 }
-.gallery-heading{display:flex;align-items:center;justify-content:space-between}
-#galleryExpand{
+.gallery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gallery-actions{display:flex;align-items:center;gap:12px}
+#galleryImport,#galleryExpand{
   background:none;
   border:0;
   color:var(--orange);
@@ -583,7 +610,7 @@ button{cursor:pointer}
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #2b2b2e}
 .setting-row label{font-size:11px;color:#ddd}
 .setting-row output{font-size:10px;color:#aaa;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.setting-row select{
+.setting-row select,.setting-row input[type=text]{
   max-width:58%;
   background:#252528;
   color:#eee;
@@ -761,7 +788,11 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <div id="placeholder">
         <div class="symbol">◎</div>
         <div class="title">YOUR FILM JOURNEY</div>
-        <p>Start the camera to see your world<br>through a film-inspired lens.</p>
+        <p>Start the camera or import a photo<br>to apply film recipes and save.</p>
+        <div class="placeholder-btns">
+          <button type="button" class="btn-accent" id="placeholderStartBtn">START CAMERA</button>
+          <button type="button" class="btn-ghost" id="placeholderImportBtn">IMPORT PHOTO</button>
+        </div>
       </div>
       <div class="grid" id="grid"></div>
       <div id="grainPreview"></div>
@@ -824,7 +855,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <div class="eyebrow" id="recipeCount">01 / 08</div>
   </div>
 
-  <div class="recipes">
+  <div class="recipes" id="recipeShelf">
     <button class="recipe active" type="button" data-recipe="gold">GOLD 200<small>KODAK</small></button>
     <button class="recipe" type="button" data-recipe="ultra">ULTRAMAX<small>KODAK</small></button>
     <button class="recipe" type="button" data-recipe="fuji">FUJI 400<small>FUJIFILM</small></button>
@@ -835,12 +866,15 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <button class="recipe" type="button" data-recipe="ektar">EKTAR 100<small>KODAK</small></button>
   </div>
 
-  <div id="message">Start the camera to begin.</div>
+  <div id="message">Start the camera or import a photo to begin.</div>
 
   <div class="gallery" id="gallery">
     <div class="gallery-heading">
       <div class="eyebrow">YOUR FILM ROLL</div>
-      <button id="galleryExpand" type="button">VIEW ALL</button>
+      <div class="gallery-actions">
+        <button id="galleryImport" type="button">+ IMPORT</button>
+        <button id="galleryExpand" type="button">VIEW ALL</button>
+      </div>
     </div>
     <div class="description">Saved on this device · Tap a photo to view, save or delete</div>
     <div id="photos"><span id="galleryEmpty">Your photographs will appear here.</span></div>
@@ -851,6 +885,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 
 <canvas id="canvas"></canvas>
 <input type="file" id="lutFile" accept=".cube,.3dl,.look" hidden>
+<input type="file" id="photoImportFile" accept="image/*" hidden>
 
 <div class="panel-scrim" id="panelScrim"></div>
 <div class="control-panel" id="controlPanel" aria-hidden="true">
@@ -892,7 +927,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
 
   <div class="panel">
     <div class="paneltop">
-      <div class="eyebrow">PHOTO FORMAT</div>
+      <div class="eyebrow">PHOTO FORMAT &amp; FRAME</div>
       <span class="eyebrow" id="formatSupport">JPEG · BROWSER OUTPUT</span>
     </div>
     <div class="setting-row">
@@ -914,10 +949,26 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       </select>
     </div>
     <div class="setting-row">
+      <label for="filmBorder">Film border</label>
+      <select id="filmBorder">
+        <option value="none" selected>NONE</option>
+        <option value="white">CLASSIC WHITE MATTE</option>
+        <option value="dark">DARKROOM FRAME</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label for="dateStamp">Date stamp</label>
+      <input type="checkbox" id="dateStamp">
+    </div>
+    <div class="setting-row">
+      <label for="frameCaption">Frame caption</label>
+      <input type="text" id="frameCaption" maxlength="36" placeholder="Optional caption">
+    </div>
+    <div class="setting-row">
       <label>Direct capture resolution</label>
       <output id="resolutionSetting">Available after camera starts</output>
     </div>
-    <p class="capability-note">Direct shutter capture is automatic. The shutter captures directly from the live camera at the actual resolution Safari provides, then applies your film look automatically. Safari web cameras do not expose sensor RAW or ProRAW pipelines.</p>
+    <p class="capability-note">Direct shutter capture is automatic. The shutter captures directly from the live camera at the resolution your browser provides, then applies your film look and optional border/date stamp.</p>
   </div>
 
   <div class="panel">
@@ -927,7 +978,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <div class="setting-row"><label for="shutterSound">Shutter sound</label><input type="checkbox" id="shutterSound"></div>
     <div class="setting-row"><label for="returnCamera">Start camera on launch</label><input type="checkbox" id="returnCamera"></div>
     <div class="setting-row"><label for="geotagging">Geotagging</label><input type="checkbox" id="geotagging"></div>
-    <p class="capability-note">Location is optional. The app asks permission only when geotagging is enabled. Location is stored with a photo only if the browser grants access.</p>
+    <p class="capability-note">Location is optional. The app asks permission only when geotagging is enabled and stores coordinates only if granted.</p>
   </div>
 
   <div class="camera-panel">
@@ -952,7 +1003,7 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
       <button id="resetCameraBtn" type="button">CAMERA DEFAULTS</button>
       <button id="openPhotoSettings" type="button">PHOTO INFO</button>
     </div>
-    <div class="camera-note" id="cameraNote">Zoom, flash, focus and exposure compensation are enabled only when the active camera exposes them to Safari. White balance and film colour are processed in the app.</div>
+    <div class="camera-note" id="cameraNote">Zoom, flash, focus and exposure compensation are enabled when exposed by the active camera.</div>
   </div>
 </div>
 
@@ -1030,7 +1081,6 @@ const state = {
   lut: null
 };
 
-// IndexedDB film roll
 function openFilmDatabase(){
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) {
@@ -1164,6 +1214,7 @@ $('galleryExpand').addEventListener('click', () => {
   const expanded = $('gallery').classList.toggle('expanded');
   $('galleryExpand').textContent = expanded ? 'COLLAPSE' : 'VIEW ALL';
 });
+$('galleryImport').addEventListener('click', () => $('photoImportFile').click());
 $('modalClose').addEventListener('click', closePhoto);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
@@ -1183,7 +1234,6 @@ $('modalDelete').addEventListener('click', async () => {
   message.textContent = 'Photograph deleted from your Film Roll.';
 });
 
-// Colour & film pipeline
 function values(){
   return Object.fromEntries(sliders.map(id => [id, Number($(id).value)]));
 }
@@ -1228,9 +1278,7 @@ function currentSettings(){
 function parseCubeLut(text){
   const rows = [];
   let size = 0;
-  for (const raw of text.split(/
-?
-/)) {
+  for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
     const parts = line.split(/\s+/);
@@ -1338,6 +1386,41 @@ function processFilmPixels(imageData, settings, seed=1, applyLut=true){
   return imageData;
 }
 
+function applyOptionalFrameAndStamp(srcCanvas){
+  const borderMode = $('filmBorder')?.value || 'none';
+  const showDate = !!$('dateStamp')?.checked;
+  const caption = ($('frameCaption')?.value || '').trim();
+  if (borderMode === 'none' && !showDate && !caption) return srcCanvas;
+
+  const pad = borderMode === 'none' ? 0 : Math.max(24, Math.round(Math.min(srcCanvas.width, srcCanvas.height) * 0.045));
+  const extraBottom = (showDate || caption) ? Math.max(28, Math.round(srcCanvas.height * 0.04)) : 0;
+  const out = document.createElement('canvas');
+  out.width = srcCanvas.width + pad * 2;
+  out.height = srcCanvas.height + pad * 2 + extraBottom;
+  const octx = out.getContext('2d');
+
+  octx.fillStyle = borderMode === 'dark' ? '#121214' : '#f4f2ec';
+  octx.fillRect(0, 0, out.width, out.height);
+  octx.drawImage(srcCanvas, pad, pad);
+
+  const fontPx = Math.max(14, Math.round(Math.min(out.width, out.height) * 0.022));
+  octx.font = `600 ${fontPx}px -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`;
+  octx.textBaseline = 'middle';
+
+  if (showDate) {
+    const stamp = new Date().toISOString().slice(0, 10);
+    octx.fillStyle = borderMode === 'dark' ? '#e86f38' : '#d84b28';
+    octx.textAlign = 'right';
+    octx.fillText(stamp, out.width - Math.max(14, pad), out.height - (pad + extraBottom) / 2);
+  }
+  if (caption) {
+    octx.fillStyle = borderMode === 'dark' ? '#e6e6e2' : '#232320';
+    octx.textAlign = 'left';
+    octx.fillText(caption, Math.max(14, pad), out.height - (pad + extraBottom) / 2);
+  }
+  return out;
+}
+
 function updateLabels(){
   const v = values();
   $('exposureValue').textContent = (v.exposure > 0 ? '+' : '') + v.exposure.toFixed(1);
@@ -1386,7 +1469,13 @@ function renderLivePreview(){
     previewCanvas.width = w;
     previewCanvas.height = h;
   }
+  previewCtx.save();
+  if (state.facing === 'user' && $('mirrorFront')?.checked) {
+    previewCtx.translate(w, 0);
+    previewCtx.scale(-1, 1);
+  }
   previewCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
+  previewCtx.restore();
   try {
     const frame = previewCtx.getImageData(0, 0, w, h);
     processFilmPixels(frame, currentSettings(), 7, true);
@@ -1398,7 +1487,7 @@ function renderLivePreview(){
 function startPreviewLoop(){
   if (state.previewTimer) clearInterval(state.previewTimer);
   renderLivePreview();
-  state.previewTimer = setInterval(renderLivePreview, 600);
+  state.previewTimer = setInterval(renderLivePreview, 400);
 }
 
 function selectRecipe(key){
@@ -1415,10 +1504,14 @@ function selectRecipe(key){
   $('saturation').value = r.sat;
   $('contrast').value = r.con;
   updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
 }
 
 document.querySelectorAll('.recipe').forEach(b => b.addEventListener('click', () => selectRecipe(b.dataset.recipe)));
-sliders.forEach(id => $(id).addEventListener('input', updatePreview));
+sliders.forEach(id => $(id).addEventListener('input', () => {
+  updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
+}));
 
 function syncWhiteBalance(source){
   const temp = Number(source === 'drawer' ? $('temperatureDrawer').value : $('temperature').value);
@@ -1429,6 +1522,7 @@ function syncWhiteBalance(source){
   $('tintDrawer').value = tint;
   $('awbBtn').classList.remove('active');
   updatePreview();
+  if (state.stream && video.readyState >= 2) renderLivePreview();
 }
 $('temperature').addEventListener('input', () => syncWhiteBalance('main'));
 $('tint').addEventListener('input', () => syncWhiteBalance('main'));
@@ -1501,7 +1595,7 @@ $('resetCameraBtn').addEventListener('click', () => {
   message.textContent = 'Camera controls returned to their available defaults.';
 });
 $('openPhotoSettings').addEventListener('click', () => {
-  message.textContent = 'Photo output: JPEG from the camera stream (browsers do not expose sensor RAW/ProRAW). Film look is applied automatically.';
+  message.textContent = 'Photo output: JPEG from camera stream or imported image, with optional border/date stamp.';
 });
 
 function setControlSupport(){
@@ -1520,7 +1614,7 @@ function setControlSupport(){
     $('zoomValue').textContent = Number(zoom.value).toFixed(1) + '×';
   } else {
     zoom.disabled = true;
-    $('zoomValue').textContent = 'N/A';
+    $('zoomValue').textContent = '1.0×';
   }
 
   const ec = state.cameraCaps.exposureCompensation;
@@ -1533,7 +1627,7 @@ function setControlSupport(){
     $('evValue').textContent = Number(ev.value).toFixed(1);
   } else {
     ev.disabled = true;
-    $('evValue').textContent = 'N/A';
+    $('evValue').textContent = '0.0';
   }
 
   $('torchBtn').disabled = !state.cameraCaps.torch;
@@ -1547,8 +1641,8 @@ function setControlSupport(){
   if (!ec) notes.push('camera EV unavailable');
   if (!state.cameraCaps.torch) notes.push('flash/torch unavailable');
   $('cameraNote').textContent = notes.length
-    ? 'Some hardware controls are not exposed by Safari on this device: ' + notes.join(', ') + '. Film adjustments remain available.'
-    : 'Supported camera controls are ready. Availability may change with the selected camera.';
+    ? 'Some hardware controls are not exposed by this browser/camera: ' + notes.join(', ') + '. Film adjustments remain available.'
+    : 'Supported camera controls are ready.';
   updateExposureReadouts();
 }
 
@@ -1615,20 +1709,39 @@ $('qualityBtn').addEventListener('click', () => {
 
 async function startCamera(){
   if (!navigator.mediaDevices?.getUserMedia) {
-    message.textContent = 'Camera requires Safari or Chrome on a secure HTTPS website.';
+    message.textContent = 'Camera requires a secure HTTPS website (or localhost) in a supported browser.';
     return;
   }
   try {
     if (state.stream) state.stream.getTracks().forEach(t => t.stop());
-    state.stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: {ideal: state.facing},
-        width: {ideal: 3840},
-        height: {ideal: 2160},
-        frameRate: {ideal: 30, max: 30}
+    const attempts = [
+      {
+        audio: false,
+        video: {
+          facingMode: {ideal: state.facing},
+          width: {ideal: 1920},
+          height: {ideal: 1080},
+          frameRate: {ideal: 30, max: 30}
+        }
+      },
+      {
+        audio: false,
+        video: { facingMode: {ideal: state.facing} }
+      },
+      { audio: false, video: true }
+    ];
+    let stream = null;
+    let lastErr = null;
+    for (const c of attempts) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(c);
+        if (stream) break;
+      } catch (err) {
+        lastErr = err;
       }
-    });
+    }
+    if (!stream) throw lastErr || new Error('Could not start camera');
+    state.stream = stream;
     video.srcObject = state.stream;
     await video.play();
     state.torchOn = false;
@@ -1643,7 +1756,7 @@ async function startCamera(){
         await state.stream.getVideoTracks()[0].applyConstraints({advanced: [advanced]});
       }
     } catch (e) {
-      console.info('Some automatic camera controls are managed by Safari.', e);
+      console.info('Some automatic camera controls are managed by the browser.', e);
     }
     video.style.display = 'block';
     previewCanvas.style.display = 'block';
@@ -1656,7 +1769,7 @@ async function startCamera(){
   } catch (e) {
     console.error(e);
     $('status').textContent = 'CAMERA OFF';
-    message.textContent = 'Camera permission unavailable. Check your browser camera settings.';
+    message.textContent = 'Camera unavailable. Check camera permission or tap IMPORT PHOTO.';
   }
 }
 
@@ -1707,7 +1820,7 @@ function playShutterClick(){
 async function takePhoto(){
   if (state.shutterBusy) return;
   if (!state.stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) {
-    message.textContent = 'Camera is not ready yet. Start or restart the camera, then try again.';
+    message.textContent = 'Camera is not ready yet. Tap START CAMERA or IMPORT PHOTO.';
     return;
   }
   state.shutterBusy = true;
@@ -1752,12 +1865,13 @@ async function takePhoto(){
     message.textContent = 'Applying your film look…';
     ctx.putImageData(cleanFrame, 0, 0);
     await processCanvasInTiles(canvas, currentSettings(), 7);
-    const filmBlob = await canvasBlob(canvas, state.jpegQuality);
+    const framedCanvas = applyOptionalFrameAndStamp(canvas);
+    const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
     if (!filmBlob) throw new Error('Could not create the film JPEG. Please try again.');
 
     state.photoNumber++;
     const n = String(state.photoNumber).padStart(3, '0');
-    const megapixels = (canvas.width * canvas.height / 1000000).toFixed(1);
+    const megapixels = (framedCanvas.width * framedCanvas.height / 1000000).toFixed(1);
     const location = await getOptionalLocation();
     await storePhoto({
       filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
@@ -1768,16 +1882,16 @@ async function takePhoto(){
       createdAt: Date.now(),
       settings: currentSettings(),
       aspect: state.aspect,
-      pixelWidth: canvas.width,
-      pixelHeight: canvas.height,
+      pixelWidth: framedCanvas.width,
+      pixelHeight: framedCanvas.height,
       megapixels: Number(megapixels),
       captureSource: 'live-camera-stream',
       lutName: state.lutName,
       location
     });
     await renderGallery();
-    message.textContent = `Photo saved · ${megapixels} MP · ${canvas.width} × ${canvas.height} px. Film look applied automatically.`;
-    $('resolutionSetting').textContent = `${megapixels} MP · ${canvas.width} × ${canvas.height}`;
+    message.textContent = `Photo saved · ${megapixels} MP · ${framedCanvas.width} × ${framedCanvas.height} px.`;
+    $('resolutionSetting').textContent = `${megapixels} MP · ${framedCanvas.width} × ${framedCanvas.height}`;
   } catch (e) {
     console.error('Direct shutter capture failed:', e);
     message.textContent = e?.message || 'Capture failed. Please restart the camera and try again.';
@@ -1801,16 +1915,11 @@ $('viewfinder').addEventListener('click', async e => {
     const caps = track.getCapabilities?.();
     if (caps?.focusMode?.includes('single-shot')) {
       await track.applyConstraints({advanced: [{focusMode: 'single-shot'}]});
-      message.textContent = 'Auto-focus requested. Exact tap-point focus depends on camera support.';
-    } else {
-      message.textContent = 'Focus marker shown. This browser does not expose tap-to-focus control.';
+      message.textContent = 'Auto-focus requested.';
     }
-  } catch (err) {
-    message.textContent = 'Focus marker shown. Manual focus control is unavailable on this camera.';
-  }
+  } catch (err) {}
 });
 
-// Drawers & panels
 function setSettingsOpen(open){
   const drawer = $('settingsDrawer'), backdrop = $('settingsBackdrop');
   drawer.classList.toggle('open', open);
@@ -1866,8 +1975,7 @@ function renderLooksPanel(){
       <button type="button" id="processNatural" class="${state.processing === 'natural' ? 'active' : ''}">NATURAL · MINIMAL</button>
       <button type="button" id="processStandard" class="${state.processing === 'standard' ? 'active' : ''}">STANDARD · FILM LOOK</button>
     </div>
-    <p class="panel-note">Each stock is developed immediately after capture with its own tone curve and colour response. Natural keeps camera colour more neutral. Browsers cannot access sensor RAW / ProRAW pipelines.</p>
-    <div class="eyebrow">IMPORTED LOOK</div>
+    <div class="eyebrow" style="margin-top:16px">IMPORTED LOOK</div>
     <div class="panel-actions">
       <button type="button" id="importLutBtn">＋ IMPORT .CUBE LUT</button>
       <button type="button" id="clearLutBtn">REMOVE LUT</button>
@@ -1878,7 +1986,6 @@ function renderLooksPanel(){
       <button type="button" id="lutBaked" class="${state.lutMode === 'baked' ? 'active' : ''}">BAKED INTO PHOTO</button>
       <button type="button" id="lutPreview" class="${state.lutMode === 'preview' ? 'active' : ''}">PREVIEW ONLY</button>
     </div>
-    <p class="panel-note">Import a .cube 3D LUT. LUT intensity is applied to the live preview. “Baked” includes it in the saved film JPEG; “Preview only” keeps it out of the exported image.</p>
   `);
   $('controlPanelBody').querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => { selectRecipe(b.dataset.look); renderLooksPanel(); }));
   $('processNatural').addEventListener('click', () => { state.processing = 'natural'; updatePreview(); renderLooksPanel(); });
@@ -1919,7 +2026,6 @@ function renderColorPanel(){
     ${panelRange('panelTemp', 'Temperature', 2500, 9000, 100, Number($('temperature').value), ' K')}
     ${panelRange('panelTint', 'Tint', -50, 50, 1, Number($('tint').value), '')}
     <div class="panel-actions"><button type="button" id="grayCard">◎ CALIBRATE FROM CENTER</button></div>
-    <p class="panel-note">White balance is a software colour correction applied to the preview and saved film image. Auto WB uses a neutral starting point.</p>
   `);
   $('wbAuto').addEventListener('click', () => {
     state.wbPreset = 'AWB';
@@ -1984,7 +2090,6 @@ function renderExposurePanel(){
       <output id="panelISOOut">${currentISO}</output>
       <input id="panelISO" type="range" min="${caps.iso?.min || 25}" max="${caps.iso?.max || 3200}" step="${caps.iso?.step || 1}" value="${currentISO}" ${hasISO ? '' : 'disabled'}>
     </div>
-    <p class="panel-note">${hasSS || hasISO ? 'Only the hardware controls reported by this camera can be adjusted.' : 'Safari does not expose manual shutter speed or ISO for this camera. Unavailable sensor controls stay disabled.'}</p>
   `);
   $('controlPanelBody').querySelectorAll('[data-priority]').forEach(b => b.addEventListener('click', () => {
     setPriority(b.dataset.priority);
@@ -2016,7 +2121,6 @@ function renderModesPanel(){
       <button type="button" class="panel-option" data-mode="film">FILM LOOK<small>Film simulation preview</small></button>
       <button type="button" class="panel-option" data-mode="portrait">PORTRAIT COMPOSITION<small>3:4 framing</small></button>
     </div>
-    <p class="panel-note">These are interface and processing modes. They do not switch native camera hardware modes.</p>
   `);
   $('controlPanelBody').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === 'zen') { closePanel(); toggleZen(true); return; }
@@ -2037,10 +2141,9 @@ function renderOpticsPanel(){
     <div class="panel-option-grid" style="margin-top:10px">
       ${presets.length
         ? presets.map(([label, value]) => `<button type="button" class="panel-option" data-zoom="${value}">${label}<small>${value === 1 ? 'Native view' : 'Device-reported zoom'}</small></button>`).join('')
-        : '<div class="panel-note">Start the camera to check whether Safari exposes zoom controls.</div>'}
+        : '<div class="panel-note">Start the camera to check zoom availability.</div>'}
     </div>
     ${panelRange('opticsZoom', 'Zoom', min, max, caps.zoom?.step ?? 0.1, Number($('zoom').value || min), '×')}
-    <p class="panel-note">Zoom options reflect only the range reported by the active camera stream.</p>
   `);
   $('controlPanelBody').querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', async () => {
     $('zoom').value = b.dataset.zoom;
@@ -2087,7 +2190,6 @@ $('outputQuality').addEventListener('change', e => {
   persistCameraPrefs();
 });
 
-// UI bindings
 $('looksOpen').addEventListener('click', renderLooksPanel);
 $('looksBtn').addEventListener('click', renderLooksPanel);
 $('colorOpen').addEventListener('click', renderColorPanel);
@@ -2137,6 +2239,72 @@ document.querySelectorAll('.settings-nav button').forEach(b => b.addEventListene
   });
 });
 
+$('placeholderStartBtn')?.addEventListener('click', () => startCamera());
+$('placeholderImportBtn')?.addEventListener('click', () => $('photoImportFile').click());
+$('photoImportFile').addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file || state.shutterBusy) return;
+  state.shutterBusy = true;
+  try {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('Could not load selected photo.'));
+      img.src = url;
+    });
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const [rw, rh] = state.aspect.split('/').map(Number);
+    const ratio = rw / rh, sourceRatio = width / height;
+    let sx = 0, sy = 0, sw = width, sh = height;
+    if (sourceRatio > ratio) { sw = height * ratio; sx = (width - sw) / 2; }
+    else { sh = width / ratio; sy = (height - sh) / 2; }
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+
+    const cleanFrame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const flatFrame = new ImageData(new Uint8ClampedArray(cleanFrame.data), cleanFrame.width, cleanFrame.height);
+    processFlatOriginalPixels(flatFrame);
+    ctx.putImageData(flatFrame, 0, 0);
+    const originalBlob = await canvasBlob(canvas, 0.97);
+    if (!originalBlob) throw new Error('Could not create original JPEG.');
+
+    ctx.putImageData(cleanFrame, 0, 0);
+    await processCanvasInTiles(canvas, currentSettings(), 7);
+    const framedCanvas = applyOptionalFrameAndStamp(canvas);
+    const filmBlob = await canvasBlob(framedCanvas, state.jpegQuality);
+    if (!filmBlob) throw new Error('Could not create film JPEG.');
+
+    state.photoNumber++;
+    const n = String(state.photoNumber).padStart(3, '0');
+    await storePhoto({
+      filmName: 'AOMSAMUT-' + state.recipe.toUpperCase() + '-' + n + '.jpg',
+      originalName: 'AOMSAMUT-ORIGINAL-' + n + '.jpg',
+      recipe: state.recipe,
+      filmBlob,
+      originalBlob,
+      createdAt: Date.now(),
+      settings: currentSettings(),
+      aspect: state.aspect,
+      pixelWidth: framedCanvas.width,
+      pixelHeight: framedCanvas.height,
+      captureSource: 'imported-photo',
+      lutName: state.lutName
+    });
+    await renderGallery();
+    message.textContent = 'Imported photo processed with ' + (recipes[state.recipe]?.name || state.recipe) + ' and saved to Film Roll.';
+  } catch (err) {
+    console.error(err);
+    message.textContent = err?.message || 'Could not process imported photo.';
+  } finally {
+    state.shutterBusy = false;
+  }
+});
+
 // Init
 selectRecipe('gold');
 restoreCameraPrefs();
@@ -2145,6 +2313,9 @@ openFilmDatabase().then(renderGallery).catch(e => {
   console.warn(e);
   message.textContent = 'Film Roll storage is unavailable in this browser session.';
 });
+if ($('returnCamera')?.checked) {
+  startCamera();
+}
 window.addEventListener('pagehide', () => {
   if (state.previewTimer) clearInterval(state.previewTimer);
   revokeGalleryUrls();
