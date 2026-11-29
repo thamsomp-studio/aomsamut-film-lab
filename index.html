@@ -1155,6 +1155,15 @@ body.zen #flip:after{content:"FLIP";font-size:9px}
     <button class="recipe" type="button" data-recipe="portra800">PORTRA 800<small>KODAK</small></button>
     <button class="recipe" type="button" data-recipe="fuji400h">PRO 400H<small>FUJIFILM</small></button>
     <button class="recipe" type="button" data-recipe="ektar">EKTAR 100<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="cinestill800t">800T<small>CINESTILL</small></button>
+    <button class="recipe" type="button" data-recipe="velvia50">VELVIA 50<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="hp5">HP5 PLUS 400<small>ILFORD</small></button>
+    <button class="recipe" type="button" data-recipe="trix400">TRI-X 400<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="superia400">SUPERIA 400<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="delta400">DELTA 400<small>ILFORD</small></button>
+    <button class="recipe" type="button" data-recipe="ektachrome100">E100<small>KODAK</small></button>
+    <button class="recipe" type="button" data-recipe="provia100f">PROVIA 100F<small>FUJIFILM</small></button>
+    <button class="recipe" type="button" data-recipe="acros100ii">ACROS II 100<small>FUJIFILM</small></button>
   </div>
 
   <div id="message">Start the camera or import a photo to begin.</div>
@@ -1360,25 +1369,43 @@ previewCtx.imageSmoothingEnabled = true;
 previewCtx.imageSmoothingQuality = 'high';
 
 const recipes = {
-  gold:      {name:'Kodak Gold 200',         short:'GOLD 200',       desc:'Warm sunlit highlights · Creamy whites · Gentle nostalgic colour', warm:1, sat:102, con:100},
-  ultra:     {name:'Kodak Ultramax 400',     short:'ULTRAMAX',       desc:'Lively travel colour · Warm skin · Rich but natural greens',     warm:1, sat:106, con:104},
-  fuji:      {name:'Fujifilm 400',           short:'FUJI 400',       desc:'Fresh greens · Soft daylight · Calm natural skin tones',        warm:0, sat:103, con:100},
-  chrome:    {name:'Fujifilm Classic Chrome',short:'CLASSIC CHROME', desc:'Strong muted colour · Deep cyan shadows · Warm earthy highlights',warm:0, sat:93,  con:104},
-  portra:    {name:'Kodak Portra 400',       short:'PORTRA 400',     desc:'Soft portrait colour · Warm skin · Airy highlights · Open shadows',warm:1, sat:99,  con:98},
-  portra800: {name:'Kodak Portra 800',       short:'PORTRA 800',     desc:'Warm late-afternoon tones · Gentle grain · Deeper cinematic shadows',warm:2, sat:98, con:100},
-  fuji400h:  {name:'Fujifilm Pro 400H',      short:'PRO 400H',       desc:'Pastel greens · Delicate pinks · Soft creamy highlights',       warm:0, sat:95,  con:96},
-  ektar:     {name:'Kodak Ektar 100',        short:'EKTAR 100',      desc:'Clean vivid colour · Rich landscapes · Crisp daylight',          warm:0, sat:110, con:105}
+  gold:         {name:'Kodak Gold 200',          short:'GOLD 200',       desc:'Warm sunlit highlights · Creamy whites · Gentle nostalgic colour',  warm:1, sat:102, con:100},
+  ultra:        {name:'Kodak Ultramax 400',      short:'ULTRAMAX',       desc:'Lively travel colour · Warm skin · Rich but natural greens',      warm:1, sat:106, con:104},
+  fuji:         {name:'Fujifilm 400',            short:'FUJI 400',       desc:'Fresh greens · Soft daylight · Calm natural skin tones',         warm:0, sat:103, con:100},
+  chrome:       {name:'Fujifilm Classic Chrome', short:'CLASSIC CHROME', desc:'Strong muted colour · Deep cyan shadows · Warm earthy highlights', warm:0, sat:93,  con:104},
+  portra:       {name:'Kodak Portra 400',        short:'PORTRA 400',     desc:'Soft portrait colour · Warm skin · Airy highlights · Open shadows', warm:1, sat:99,  con:98},
+  portra800:    {name:'Kodak Portra 800',        short:'PORTRA 800',     desc:'Warm late-afternoon tones · Gentle grain · Deeper cinematic shadows', warm:2, sat:98, con:100},
+  fuji400h:     {name:'Fujifilm Pro 400H',       short:'PRO 400H',       desc:'Pastel greens · Delicate pinks · Soft creamy highlights',        warm:0, sat:95,  con:96},
+  ektar:        {name:'Kodak Ektar 100',         short:'EKTAR 100',      desc:'Clean vivid colour · Rich landscapes · Crisp daylight',           warm:0, sat:110, con:105},
+  cinestill800t: {name:'CineStill 800T',          short:'800T',           desc:'Tungsten balance · Glowing halation · Moody night & neon tones', warm:-4, sat:104, con:106},
+  velvia50:     {name:'Fujifilm Velvia 50',      short:'VELVIA 50',      desc:'Punchy reversal contrast · Deep saturated blues & lush foliage',   warm:1, sat:124, con:114},
+  hp5:          {name:'Ilford HP5 Plus 400',     short:'HP5 PLUS 400',   desc:'Classic silver-halide B&W · Balanced midtones · Tactile grain',  warm:0, sat:50,  con:106},
+  trix400:      {name:'Kodak Tri-X 400',         short:'TRI-X 400',      desc:'Punchy reportage B&W · Crisp highlights · Gritty documentary feel', warm:0, sat:50,  con:115},
+  superia400:   {name:'Fujifilm Superia 400',    short:'SUPERIA 400',    desc:'Everyday cool-emerald tint · Crisp daylight · Punchy candid colour', warm:-1, sat:108, con:105},
+  delta400:     {name:'Ilford Delta 400',        short:'DELTA 400',      desc:'Core-shell tabular B&W · Smooth tonal gradations · Fine structure', warm:0, sat:50,  con:108},
+  ektachrome100:{name:'Kodak Ektachrome E100',   short:'E100',           desc:'Clean neutral reversal slide · Crisp daylight blues · Fine color',   warm:0, sat:106, con:107},
+  provia100f:   {name:'Fujifilm Provia 100F',    short:'PROVIA 100F',    desc:'Balanced slide stock · True-to-life tones · Clean midtone clarity', warm:0, sat:104, con:105},
+  acros100ii:   {name:'Fujifilm Neopan Acros II',short:'ACROS II 100',   desc:'Ultra-fine monochrome grain · Smooth tonal roll-off · Crisp detail', warm:0, sat:50,  con:104}
 };
 
 const profiles = {
-  gold:      {warmth:1.15, saturation:1.09, contrast:1.06, green:0.004, blue:-0.02, fade:0.004, highlightWarmth:1.35, shadowCool:0.12, shoulder:0.10, toe:0.012},
-  ultra:     {warmth:0.95, saturation:1.15, contrast:1.10, green:0.020, blue:-0.04, fade:0.002, highlightWarmth:1.05, shadowCool:0.10, shoulder:0.08, toe:0.008},
-  fuji:      {warmth:0.10, saturation:1.09, contrast:1.05, green:0.060, blue:0.140, fade:0.008, highlightWarmth:0.25, shadowCool:0.38, shoulder:0.10, toe:0.014},
-  chrome:    {warmth:-0.25,saturation:0.86, contrast:1.15, green:0.100, blue:0.240, fade:0.012, highlightWarmth:0.10, shadowCool:0.65, shoulder:0.09, toe:0.016},
-  portra:    {warmth:0.85, saturation:1.03, contrast:1.02, green:0.006, blue:0.010, fade:0.010, highlightWarmth:0.95, shadowCool:0.14, shoulder:0.14, toe:0.020},
-  portra800: {warmth:1.15, saturation:1.05, contrast:1.08, green:0.015, blue:-0.01, fade:0.006, highlightWarmth:1.20, shadowCool:0.20, shoulder:0.12, toe:0.012},
-  fuji400h:  {warmth:0.10, saturation:1.01, contrast:0.98, green:0.080, blue:0.130, fade:0.015, highlightWarmth:0.22, shadowCool:0.35, shoulder:0.14, toe:0.022},
-  ektar:     {warmth:0.10, saturation:1.20, contrast:1.12, green:0.020, blue:0.060, fade:0.002, highlightWarmth:0.18, shadowCool:0.08, shoulder:0.07, toe:0.006}
+  gold:         {warmth:1.15, saturation:1.09, contrast:1.06, green:0.004, blue:-0.02, fade:0.004, highlightWarmth:1.35, shadowCool:0.12, shoulder:0.10, toe:0.012},
+  ultra:        {warmth:0.95, saturation:1.15, contrast:1.10, green:0.020, blue:-0.04, fade:0.002, highlightWarmth:1.05, shadowCool:0.10, shoulder:0.08, toe:0.008},
+  fuji:         {warmth:0.10, saturation:1.09, contrast:1.05, green:0.060, blue:0.140, fade:0.008, highlightWarmth:0.25, shadowCool:0.38, shoulder:0.10, toe:0.014},
+  chrome:       {warmth:-0.25,saturation:0.86, contrast:1.15, green:0.100, blue:0.240, fade:0.012, highlightWarmth:0.10, shadowCool:0.65, shoulder:0.09, toe:0.016},
+  portra:       {warmth:0.85, saturation:1.03, contrast:1.02, green:0.006, blue:0.010, fade:0.010, highlightWarmth:0.95, shadowCool:0.14, shoulder:0.14, toe:0.020},
+  portra800:    {warmth:1.15, saturation:1.05, contrast:1.08, green:0.015, blue:-0.01, fade:0.006, highlightWarmth:1.20, shadowCool:0.20, shoulder:0.12, toe:0.012},
+  fuji400h:     {warmth:0.10, saturation:1.01, contrast:0.98, green:0.080, blue:0.130, fade:0.015, highlightWarmth:0.22, shadowCool:0.35, shoulder:0.14, toe:0.022},
+  ektar:        {warmth:0.10, saturation:1.20, contrast:1.12, green:0.020, blue:0.060, fade:0.002, highlightWarmth:0.18, shadowCool:0.08, shoulder:0.07, toe:0.006},
+  cinestill800t: {warmth:-0.95,saturation:1.06, contrast:1.08, green:-0.015,blue:0.220, fade:0.008, highlightWarmth:0.65, shadowCool:0.42, shoulder:0.12, toe:0.014},
+  velvia50:     {warmth:0.35, saturation:1.28, contrast:1.16, green:0.095, blue:0.160, fade:0.002, highlightWarmth:0.40, shadowCool:0.22, shoulder:0.08, toe:0.008},
+  hp5:          {warmth:0,    saturation:0.0,  contrast:1.07, green:0.0,   blue:0.0,   fade:0.010, highlightWarmth:0.0,  shadowCool:0.0,  shoulder:0.12, toe:0.018},
+  trix400:      {warmth:0,    saturation:0.0,  contrast:1.16, green:0.0,   blue:0.0,   fade:0.004, highlightWarmth:0.0,  shadowCool:0.0,  shoulder:0.09, toe:0.010},
+  superia400:   {warmth:-0.35,saturation:1.12, contrast:1.09, green:0.085, blue:0.165, fade:0.004, highlightWarmth:0.15, shadowCool:0.32, shoulder:0.10, toe:0.010},
+  delta400:     {warmth:0,    saturation:0.0,  contrast:1.10, green:0.0,   blue:0.0,   fade:0.006, highlightWarmth:0.0,  shadowCool:0.0,  shoulder:0.13, toe:0.012},
+  ektachrome100:{warmth:-0.15,saturation:1.08, contrast:1.11, green:0.005, blue:0.120, fade:0.002, highlightWarmth:0.08, shadowCool:0.24, shoulder:0.08, toe:0.008},
+  provia100f:   {warmth:0.0,  saturation:1.05, contrast:1.08, green:0.025, blue:0.075, fade:0.004, highlightWarmth:0.12, shadowCool:0.16, shoulder:0.09, toe:0.010},
+  acros100ii:   {warmth:0,    saturation:0.0,  contrast:1.05, green:0.0,   blue:0.0,   fade:0.006, highlightWarmth:0.0,  shadowCool:0.0,  shoulder:0.14, toe:0.014}
 };
 
 const sliders = ['exposure','warmth','saturation','grain','contrast','temperature','tint'];
@@ -3188,6 +3215,121 @@ const DARKROOM_STARTER_PRESETS = {
     curveShadows: -22,
     curveMidtones: -4,
     curveHighlights: -12
+  },
+  tropical_noon: {
+    id: 'tropical_noon',
+    name: 'Tropical Sun',
+    short: 'TROPICAL SUN',
+    desc: 'Crisp island sunlight · Lush greens · Balanced highlights & rich colour',
+    recipe: 'velvia50',
+    exposure: -0.1,
+    warmth: 4,
+    saturation: 112,
+    contrast: 108,
+    grain: 12,
+    temperature: 5400,
+    tint: 2,
+    halation: 18,
+    vignette: 12,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: -8,
+    splitHighlightWarm: 12,
+    curveShadows: -8,
+    curveMidtones: 3,
+    curveHighlights: 6
+  },
+  street_mono: {
+    id: 'street_mono',
+    name: 'Street Mono',
+    short: 'STREET MONO',
+    desc: 'High-contrast monochrome · Crisp shadows · Classic documentary grain',
+    recipe: 'trix400',
+    exposure: 0.0,
+    warmth: 0,
+    saturation: 50,
+    contrast: 114,
+    grain: 34,
+    temperature: 5500,
+    tint: 0,
+    halation: 12,
+    vignette: 24,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: 0,
+    splitHighlightWarm: 0,
+    curveShadows: -14,
+    curveMidtones: 2,
+    curveHighlights: 10
+  },
+  golden_hour_dusk: {
+    id: 'golden_hour_dusk',
+    name: 'Golden Dusk',
+    short: 'GOLDEN DUSK',
+    desc: 'Warm amber highlights · Soft rose midtones · Gentle halation glow',
+    recipe: 'gold',
+    exposure: 0.1,
+    warmth: 6,
+    saturation: 108,
+    contrast: 98,
+    grain: 20,
+    temperature: 6400,
+    tint: 8,
+    halation: 36,
+    vignette: 20,
+    lightLeak: 16,
+    expiredMode: false,
+    splitShadowWarm: -10,
+    splitHighlightWarm: 22,
+    curveShadows: 8,
+    curveMidtones: 4,
+    curveHighlights: 6
+  },
+  slide_daylight: {
+    id: 'slide_daylight',
+    name: 'Slide Daylight',
+    short: 'SLIDE DAY',
+    desc: 'Crisp reversal slide contrast · Clean sky blues · Fine grain & subtle vignette',
+    recipe: 'ektachrome100',
+    exposure: -0.1,
+    warmth: 0,
+    saturation: 108,
+    contrast: 110,
+    grain: 10,
+    temperature: 5600,
+    tint: 0,
+    halation: 14,
+    vignette: 14,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: -12,
+    splitHighlightWarm: 6,
+    curveShadows: -8,
+    curveMidtones: 2,
+    curveHighlights: 8
+  },
+  silver_halide_pro: {
+    id: 'silver_halide_pro',
+    name: 'Silver Halide',
+    short: 'SILVER B&W',
+    desc: 'Refined darkroom monochrome · Smooth tonal curve · Subtle edge falloff',
+    recipe: 'acros100ii',
+    exposure: 0.0,
+    warmth: 0,
+    saturation: 50,
+    contrast: 106,
+    grain: 16,
+    temperature: 5500,
+    tint: 0,
+    halation: 10,
+    vignette: 20,
+    lightLeak: 0,
+    expiredMode: false,
+    splitShadowWarm: 0,
+    splitHighlightWarm: 0,
+    curveShadows: -6,
+    curveMidtones: 4,
+    curveHighlights: 6
   }
 };
 
@@ -3409,24 +3551,19 @@ $('grainMain')?.addEventListener('input', e => {
   if (state.stream && video.readyState >= 2) renderLivePreview();
 });
 $('halationMain')?.addEventListener('input', e => {
-  state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+  state.halation = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
   updatePreview();
   if (state.stream && video.readyState >= 2) renderLivePreview();
 });
-$('halationDrawer')?.addEventListener('input', e => {
-  state.halation = Math.max(0, Math.min(100, Number(e.target.value) || 0));
-  updatePreview();
-  if (state.stream && video.readyState >= 2) renderLivePreview();
-});
-
-function syncWhiteBalance(source){
-  const temp = Number(source === 'drawer' ? $('temperatureDrawer').value : $('temperature').value);
-  const tint = Number(source === 'drawer' ? $('tintDrawer').value : $('tint').value);
-  $('temperature').value = temp;
-  $('temperatureDrawer').value = temp;
-  $('tint').value = tint;
-  $('tintDrawer').value = tint;
-  $('awbBtn').classList.remove('active');
+function syncWhiteBalance(source='main'){
+  const tempEl = source === 'drawer' ? $('temperatureDrawer') : $('temperature');
+  const tintEl = source === 'drawer' ? $('tintDrawer') : $('tint');
+  const tempVal = Math.max(2500, Math.min(9000, Number(tempEl?.value) || 5500));
+  const tintVal = Math.max(-50, Math.min(50, Number(tintEl?.value) || 0));
+  $('temperature').value = $('temperatureDrawer').value = tempVal;
+  $('tint').value = $('tintDrawer').value = tintVal;
+  state.wbPreset = 'MWB';
+  $('awbBtn')?.classList.remove('active');
   updatePreview();
   if (state.stream && video.readyState >= 2) renderLivePreview();
 }
